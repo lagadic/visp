@@ -37,6 +37,7 @@
 #include <visp3/core/vpImagePoint.h>
 #include <visp3/me/vpMe.h>
 #include <visp3/me/vpMeEllipse.h>
+#include <visp3/me/vpMeEllipseDisplay.h>
 
 #ifndef VP_ME_ELLIPSE_REGULAR_SAMPLING
 #define VP_ME_ELLIPSE_TWO_CONCENTRIC_CIRCLES
@@ -47,7 +48,8 @@ BEGIN_VISP_NAMESPACE
 vpMeEllipse::vpMeEllipse()
   : m_K(), m_iPc(), m_a(0.), m_b(0.), m_e(0.), m_iP1(), m_iP2(), m_alpha1(0), m_ce(0.), m_se(0.), m_angleList(), m_m00(0.),
   m_thresholdWeight(0.2), m_alphamin(0.), m_alphamax(0.), m_uc(0.), m_vc(0.), m_n20(0.), m_n11(0.), m_n02(0.),
-  m_expectedDensity(0), m_numberOfGoodPoints(0), m_trackCircle(false), m_trackArc(false), m_arcEpsilon(1e-6)
+  m_expectedDensity(0), m_numberOfGoodPoints(0), m_trackCircle(false), m_trackArc(false), m_arcEpsilon(1e-6),
+  m_plugHolesQueries(), m_plugHolesResults(), m_plugHolesRange(0)
 {
   const unsigned int val_2 = 2;
   const unsigned int val_6 = 6;
@@ -98,6 +100,9 @@ vpMeEllipse &vpMeEllipse::operator=(const vpMeEllipse &me_ellipse)
   m_trackCircle = me_ellipse.m_trackCircle;
   m_trackArc = me_ellipse.m_trackArc;
   m_arcEpsilon = me_ellipse.m_arcEpsilon;
+  m_plugHolesQueries = me_ellipse.m_plugHolesQueries;
+  m_plugHolesResults = me_ellipse.m_plugHolesResults;
+  m_plugHolesRange = me_ellipse.m_plugHolesRange;
 
   return *this;
 }
@@ -341,8 +346,10 @@ void vpMeEllipse::sample(const vpImage<unsigned char> &I, bool doNotTrack)
       unsigned int is_uint = static_cast<unsigned int>(iP.get_i());
       unsigned int js_uint = static_cast<unsigned int>(iP.get_j());
       if (inRoiMask(m_mask, is_uint, js_uint) && inMeMaskCandidates(m_maskCandidates, is_uint, js_uint)) {
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         const unsigned int crossSize = 5;
         vpDisplay::displayCross(I, iP, crossSize, vpColor::red);
+#endif
 
         double theta = computeTheta(iP);
         vpMeSite pix;
@@ -379,6 +386,11 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
   unsigned int memory_range = m_me->getRange();
   m_me->setRange(range_default);
 
+  // Keep track of the candidate sites, useful for display purpose
+  m_plugHolesQueries.clear();
+  m_plugHolesResults.clear();
+  m_plugHolesRange = range_default;
+
   // Perimeter of the ellipse using Ramanujan formula
   double perim = M_PI * ((3.0 * (m_a + m_b)) - sqrt(((3.0 * m_a) + m_b) * (m_a + (3.0 * m_b))));
   // Number of points for a complete ellipse
@@ -414,7 +426,9 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
             double convolution = pix.convolution(I, m_me);
             double contrastThreshold = fabs(convolution) * marginRatio;
             pix.setContrastThreshold(contrastThreshold, *m_me);
+            m_plugHolesQueries.push_back(pix);
             pix.track(I, m_me, false);
+            m_plugHolesResults.push_back(pix);
             if (pix.getState() == vpMeSite::NO_SUPPRESSION) { // good point
               ++nb_pts_added;
               iP.set_ij(pix.get_ifloat(), pix.get_jfloat());
@@ -467,7 +481,9 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
           double convolution = pix.convolution(I, m_me);
           double contrastThreshold = fabs(convolution) * marginRatio;
           pix.setContrastThreshold(contrastThreshold, *m_me);
+          m_plugHolesQueries.push_back(pix);
           pix.track(I, m_me, false);
+          m_plugHolesResults.push_back(pix);
           if (pix.getState() == vpMeSite::NO_SUPPRESSION) { // good point
             ++nb_pts_added;
             iP.set_ij(pix.get_ifloat(), pix.get_jfloat());
@@ -515,7 +531,9 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
         double convolution = pix.convolution(I, m_me);
         double contrastThreshold = fabs(convolution) * marginRatio;
         pix.setContrastThreshold(contrastThreshold, *m_me);
+        m_plugHolesQueries.push_back(pix);
         pix.track(I, m_me, false);
+        m_plugHolesResults.push_back(pix);
         if (pix.getState() == vpMeSite::NO_SUPPRESSION) {
           ++nb_pts_added;
           iP.set_ij(pix.get_ifloat(), pix.get_jfloat());
@@ -557,7 +575,9 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
         double convolution = pix.convolution(I, m_me);
         double contrastThreshold = fabs(convolution) * marginRatio;
         pix.setContrastThreshold(contrastThreshold, *m_me);
+        m_plugHolesQueries.push_back(pix);
         pix.track(I, m_me, false);
+        m_plugHolesResults.push_back(pix);
         if (pix.getState() == vpMeSite::NO_SUPPRESSION) {
           ++nb_pts_added;
           iP.set_ij(pix.get_ifloat(), pix.get_jfloat());
@@ -586,57 +606,23 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
   return nb_pts_added;
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpMeEllipse::display(const vpImage<unsigned char> &I, const vpColor &col, unsigned int thickness)
 {
-  vpMeEllipse::displayEllipse(I, m_iPc, m_a, m_b, m_e, m_alpha1, m_alpha2, col, thickness);
+  vpMeEllipseDisplay::display(I, *this, col, thickness);
 }
 
 void vpMeEllipse::display(const vpImage<vpRGBa> &I, const vpColor &col, unsigned int thickness)
 {
-  vpMeEllipse::displayEllipse(I, m_iPc, m_a, m_b, m_e, m_alpha1, m_alpha2, col, thickness);
+  vpMeEllipseDisplay::display(I, *this, col, thickness);
 }
 
 void vpMeEllipse::initTracking(const vpImage<unsigned char> &I, bool trackCircle, bool trackArc)
 {
-  unsigned int n = 5; // by default, 5 points for an ellipse
-  const unsigned int nForCircle = 3;
-  m_trackCircle = trackCircle;
-  if (trackCircle) {
-    n = nForCircle;
-  }
-  std::vector<vpImagePoint> iP(n);
-  m_trackArc = trackArc;
-
-  vpDisplay::flush(I);
-
-  if (m_trackCircle) {
-    if (m_trackArc) {
-      std::cout << "First and third points specify the extremities of the arc of circle (clockwise)" << std::endl;
-    }
-    for (unsigned int k = 0; k < n; ++k) {
-      std::cout << "Click point " << (k + 1) << "/" << n << " on the circle " << std::endl;
-      vpDisplay::getClick(I, iP[k], true);
-      const unsigned int crossSize = 10;
-      vpDisplay::displayCross(I, iP[k], crossSize, vpColor::red);
-      vpDisplay::flush(I);
-      std::cout << iP[k] << std::endl;
-    }
-  }
-  else {
-    if (m_trackArc) {
-      std::cout << "First and fifth points specify the extremities of the arc of ellipse (clockwise)" << std::endl;
-    }
-    for (unsigned int k = 0; k < n; ++k) {
-      std::cout << "Click point " << (k + 1) << "/" << n << " on the ellipse " << std::endl;
-      vpDisplay::getClick(I, iP[k], true);
-      const unsigned int crossSize = 10;
-      vpDisplay::displayCross(I, iP[k], crossSize, vpColor::red);
-      vpDisplay::flush(I);
-      std::cout << iP[k] << std::endl;
-    }
-  }
+  std::vector<vpImagePoint> iP = vpMeEllipseDisplay::getClickedPoints(I, trackCircle, trackArc);
   initTracking(I, iP, trackCircle, trackArc);
 }
+#endif
 
 void vpMeEllipse::initTracking(const vpImage<unsigned char> &I, const std::vector<vpImagePoint> &iP,
                                bool trackCircle, bool trackArc)
@@ -667,8 +653,10 @@ void vpMeEllipse::initTracking(const vpImage<unsigned char> &I, const std::vecto
 
   sample(I);
   track(I);
-  vpMeTracker::display(I);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
+  vpMeTrackerDisplay::displayMeSites(I, *this);
   vpDisplay::flush(I);
+#endif
 }
 
 void vpMeEllipse::initTracking(const vpImage<unsigned char> &I, const vpColVector &param, vpImagePoint *pt1,
@@ -716,8 +704,10 @@ void vpMeEllipse::initTracking(const vpImage<unsigned char> &I, const vpColVecto
 
   sample(I);
   track(I);
-  vpMeTracker::display(I);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
+  vpMeTrackerDisplay::displayMeSites(I, *this);
   vpDisplay::flush(I);
+#endif
 }
 
 /*!
@@ -767,6 +757,7 @@ void vpMeEllipse::track(const vpImage<unsigned char> &I)
   computePointOnEllipse(m_alpha2, m_iP2);
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 #ifdef VISP_BUILD_DEPRECATED_FUNCTIONS
 
 /*!
@@ -840,14 +831,15 @@ void vpMeEllipse::displayEllipse(const vpImage<unsigned char> &I, const vpImageP
                                  const double &B, const double &E, const double &smallalpha, const double &highalpha,
                                  const vpColor &color, unsigned int thickness)
 {
-  vpDisplay::displayEllipse(I, center, A, B, E, smallalpha, highalpha, false, color, thickness, true, true);
+  vpMeEllipseDisplay::displayEllipse(I, center, A, B, E, smallalpha, highalpha, color, thickness);
 }
 
 void vpMeEllipse::displayEllipse(const vpImage<vpRGBa> &I, const vpImagePoint &center, const double &A, const double &B,
                                  const double &E, const double &smallalpha, const double &highalpha,
                                  const vpColor &color, unsigned int thickness)
 {
-  vpDisplay::displayEllipse(I, center, A, B, E, smallalpha, highalpha, false, color, thickness, true, true);
+  vpMeEllipseDisplay::displayEllipse(I, center, A, B, E, smallalpha, highalpha, color, thickness);
 }
+#endif // VISP_BUILD_EMBEDDED_DISPLAY
 
 END_VISP_NAMESPACE

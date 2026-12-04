@@ -39,6 +39,7 @@
 #include <visp3/core/vpColor.h>
 #include <visp3/core/vpDisplay.h>
 #include <visp3/me/vpMeTracker.h>
+#include <visp3/me/vpMeTrackerDisplay.h>
 
 #include <algorithm>
 #include <visp3/core/vpTrackingException.h>
@@ -249,23 +250,9 @@ void vpMeTracker::track(const vpImage<unsigned char> &I)
   }
 }
 
-void vpMeTracker::display(const vpImage<unsigned char> &I)
-{
-  std::list<vpMeSite>::const_iterator end = m_meList.end();
-  for (std::list<vpMeSite>::const_iterator it = m_meList.begin(); it != end; ++it) {
-    vpMeSite p_me = *it;
-    p_me.display(I);
-  }
-}
+void vpMeTracker::display(const vpImage<unsigned char> &I) { vpMeTrackerDisplay::displayMeSites(I, *this); }
 
-void vpMeTracker::display(const vpImage<vpRGBa> &I)
-{
-  std::list<vpMeSite>::const_iterator end = m_meList.end();
-  for (std::list<vpMeSite>::const_iterator it = m_meList.begin(); it != end; ++it) {
-    vpMeSite p_me = *it;
-    p_me.display(I);
-  }
-}
+void vpMeTracker::display(const vpImage<vpRGBa> &I) { vpMeTrackerDisplay::displayMeSites(I, *this); }
 
 void vpMeTracker::display(const vpImage<unsigned char> &I, vpColVector &w, unsigned int &index_w)
 {

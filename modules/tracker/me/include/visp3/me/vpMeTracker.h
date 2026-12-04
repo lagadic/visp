@@ -153,6 +153,13 @@ public:
   inline vpMe *getMe() { return m_me; }
 
   /*!
+   * Return the moving edges initialisation parameters.
+   *
+   * \return Moving Edges.
+   */
+  inline const vpMe *getMe() const { return m_me; }
+
+  /*!
    * Return the list of moving edges
    *
    * \return List of Moving Edges.

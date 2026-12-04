@@ -147,6 +147,9 @@ namespace vp = VISP_NAMESPACE_NAME;
 // Defined if deprecated functionalities are requested to build
 #cmakedefine VISP_BUILD_DEPRECATED_FUNCTIONS
 
+// Defined if display functionalities embedded in trackers are requested to build
+#cmakedefine VISP_BUILD_EMBEDDED_DISPLAY
+
 // Defined if MSVC is the compiler
 #cmakedefine VISP_USE_MSVC
 

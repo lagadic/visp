@@ -47,6 +47,7 @@
 #include <visp3/core/vpImage.h>
 
 #include <list>
+#include <vector>
 #include <math.h>
 
 #if ((__cplusplus >= 201703L) || (defined(_MSVC_LANG) && (_MSVC_LANG >= 201703L))) // Check if cxx17 or higher
@@ -85,6 +86,12 @@ BEGIN_VISP_NAMESPACE
  *
  * \image html vpMeEllipse.gif
  *
+ * The display of the tracked ellipse and of the moving-edges, as well as the interactive initialization by user
+ * clicks, are available in vpMeEllipseDisplay. The display functions of this class (display(), displayEllipse(),
+ * and initTracking() by user clicks) are only available when ViSP is built with the display embedded in the trackers,
+ * that is when `VISP_BUILD_EMBEDDED_DISPLAY` macro is defined in vpConfig.h (CMake option
+ * `BUILD_EMBEDDED_DISPLAY=ON`, default). They are kept for backward compatibility.
+ *
  * <h2 id="header-details" class="groupheader">Tutorials & Examples</h2>
  *
  * <b>Tutorials</b><br>
@@ -119,6 +126,7 @@ public:
    */
   vpMeEllipse &operator=(const vpMeEllipse &me_ellipse);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
    * Display the ellipse or arc of ellipse
    *
@@ -140,6 +148,23 @@ public:
    * \param thickness : Thickness of the drawing.
    */
   void display(const vpImage<vpRGBa> &I, const vpColor &col, unsigned int thickness = 1);
+#endif
+
+  /*!
+   * Gets the angle \f$ \alpha_1 \f$ on the ellipse corresponding to the first endpoint of the tracked arc.
+   * Its value is 0 when a complete ellipse is tracked.
+   *
+   * \sa getArcEndAngle(), getFirstEndpoint()
+   */
+  inline double getArcStartAngle() const { return m_alpha1; }
+
+  /*!
+   * Gets the angle \f$ \alpha_2 \in [\alpha_1;\alpha_1+2\pi] \f$ on the ellipse corresponding to the second
+   * endpoint of the tracked arc. Its value is \f$ 2 \pi \f$ when a complete ellipse is tracked.
+   *
+   * \sa getArcStartAngle(), getSecondEndpoint()
+   */
+  inline double getArcEndAngle() const { return m_alpha2; }
 
   /*!
    * Gets the second order normalized centered moment \f$ n_{ij} \f$
@@ -213,6 +238,33 @@ public:
   unsigned int getNumberOfGoodPoints() const { return m_numberOfGoodPoints; }
 
   /*!
+   * During the last call to track(), plugHoles() tries to fill the holes and the extremities of the moving-edges
+   * list with new sites that are searched along a shorter range given by getPlugHolesRange().
+   * This function returns these candidate sites before their tracking, which is useful to display their search range.
+   * Only the candidates that found a correspondent are added to the list of moving-edges.
+   *
+   * \sa getPlugHolesResults(), getPlugHolesRange(), vpMeEllipseDisplay::displayPlugHoles()
+   */
+  inline const std::vector<vpMeSite> &getPlugHolesQueries() const { return m_plugHolesQueries; }
+
+  /*!
+   * Returns the candidate sites considered by plugHoles() during the last call to track(), after their tracking.
+   * Each element corresponds to the one with the same index in getPlugHolesQueries(). Its state indicates if a
+   * correspondent was found (vpMeSite::NO_SUPPRESSION) or not.
+   *
+   * \sa getPlugHolesQueries(), getPlugHolesRange(), vpMeEllipseDisplay::displayPlugHoles()
+   */
+  inline const std::vector<vpMeSite> &getPlugHolesResults() const { return m_plugHolesResults; }
+
+  /*!
+   * Returns the range used by plugHoles() to search the correspondent of the candidate sites during the last call
+   * to track().
+   *
+   * \sa getPlugHolesQueries(), getPlugHolesResults()
+   */
+  inline unsigned int getPlugHolesRange() const { return m_plugHolesRange; }
+
+  /*!
    * Gets the first endpoint of the ellipse arc (corresponding to alpha1,
    * not alphamin) when an arc is tracked.
    *
@@ -244,6 +296,7 @@ public:
    */
   inline double getSmallestAngle() const { return m_alphamin; }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
    * Initialize the tracking of an ellipse or an arc of an ellipse when \e trackArc is set to true.
    * Ask the user to click on five points located on the ellipse to be tracked.
@@ -340,6 +393,7 @@ public:
     }
     initTracking(I, *opt_ips, trackCircle, trackArc);
   }
+#endif
 
   /*!
    * Initialize the tracking of an ellipse/circle or an arc of an ellipse/circle when \e trackArc is set to true.
@@ -421,6 +475,7 @@ public:
    */
   void track(const vpImage<unsigned char> &I);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
    * Display the ellipse or the arc of ellipse thanks to the ellipse parameters.
    *
@@ -477,6 +532,7 @@ public:
                                     const double &E, const double &smallalpha, const double &highalpha,
                                     const vpColor &color = vpColor::green, unsigned int thickness = 1);
 #endif
+#endif // VISP_BUILD_EMBEDDED_DISPLAY
 
 protected:
   /*! Parameters of the ellipse satisfying the homogeneous equation :
@@ -551,6 +607,12 @@ protected:
   bool m_trackArc;
   //! Epsilon value used to check if arc angles are the same
   double m_arcEpsilon;
+  //! Candidate sites considered by plugHoles() before their tracking.
+  std::vector<vpMeSite> m_plugHolesQueries;
+  //! Candidate sites considered by plugHoles() after their tracking.
+  std::vector<vpMeSite> m_plugHolesResults;
+  //! Range used by plugHoles() to track the candidate sites.
+  unsigned int m_plugHolesRange;
 
   /*!
    * Computes the length of the semi major axis \f$ a \f$, the length of the

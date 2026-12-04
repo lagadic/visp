@@ -531,6 +531,8 @@ if(APPS_FOUND)
 endif()
 # Build deprecated functions as an option.
 VP_OPTION(BUILD_DEPRECATED_FUNCTIONS  "" "" "Build deprecated functionalities" "" ON)
+# Build display embedded in trackers (moving-edges, blob, mbt, rbt...) as an option.
+VP_OPTION(BUILD_EMBEDDED_DISPLAY  "" "" "Build display functionalities embedded in trackers" "" ON)
 VP_OPTION(ACTIVATE_WARNING_3PARTY_MUTE  "" "" "Add flags to disable warning due to known 3rd parties" "" ON)
 # Debug and trace cflags
 set(ENABLE_DEBUG_LEVEL 0 CACHE STRING "Set a debug level value between 0 and 9")
@@ -1450,6 +1452,7 @@ VP_SET(VISP_HAVE_FUNC_STD_ISFINITE TRUE IF HAVE_FUNC_STD_ISFINITE) # for header 
 VP_SET(VISP_HAVE_FUNC__FINITE TRUE IF HAVE_FUNC__FINITE) # for header vpConfig.h
 
 VP_SET(VISP_BUILD_DEPRECATED_FUNCTIONS TRUE IF BUILD_DEPRECATED_FUNCTIONS) # for header vpConfig.h
+VP_SET(VISP_BUILD_EMBEDDED_DISPLAY TRUE IF BUILD_EMBEDDED_DISPLAY) # for header vpConfig.h
 VP_SET(VISP_MOMENTS_COMBINE_MATRICES TRUE IF ENABLE_MOMENTS_COMBINE_MATRICES) # for header vpConfig.h
 VP_SET(VISP_USE_MSVC TRUE IF MSVC) # for header vpConfig.h
 
@@ -1881,6 +1884,7 @@ endif()
 status("")
 status("  Build options: ")
 status("    Build deprecated:"           BUILD_DEPRECATED_FUNCTIONS      THEN "yes" ELSE "no")
+status("    Build embedded display:"     BUILD_EMBEDDED_DISPLAY          THEN "yes" ELSE "no")
 status("    Build with moment combine:"  ENABLE_MOMENTS_COMBINE_MATRICES THEN "yes" ELSE "no")
 
 # ===================== Optional 3rd parties =====================

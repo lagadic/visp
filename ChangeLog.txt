@@ -9,6 +9,8 @@ ViSP 3.7.1 (current version)
   - Contributors:
     . Fabien Spindler, Romain Lagneau, Olivier Roussel, Souriya Trinh
   - New classes
+    . vpMeTrackerDisplay and vpMeEllipseDisplay in the me module that separate the display of the moving-edges
+      and of the tracked ellipse from the tracking done in vpMeTracker and vpMeEllipse
   - Deprecated
     . In vpDetectorAprilTag remove support for deprecated 25h7 family
     . Remove deprecated vpDirectShowGrabber and vp1394CMUGrabber classes and examples
@@ -18,6 +20,10 @@ ViSP 3.7.1 (current version)
     . vpImageFilter::gaussianFilter(), derivativeFilterX(), derivativeFilterY(), filterGaussXPyramidal() and
       filterGaussYPyramidal() low-level functions that apply a filter to a single pixel are deprecated
   - New features and improvements
+    . New BUILD_EMBEDDED_DISPLAY CMake option (ON by default) that defines VISP_BUILD_EMBEDDED_DISPLAY macro in
+      vpConfig.h. When OFF, the display embedded in the moving-edges trackers is not built: vpMeEllipse no longer
+      draws during sampling, initialization or tracking, and its display() and click-based initTracking() functions
+      are not available. Use rather vpMeEllipseDisplay
     . The AprilTag 3rd-party integration has been completely redesigned. It now supports three flexible usage modes:
       - System Package: Use the library installed via your package manager (e.g., apt install libapriltag-dev),
       - External Installation: Detect an existing installation built from the official repository,
