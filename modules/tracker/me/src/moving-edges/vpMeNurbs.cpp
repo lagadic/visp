@@ -36,9 +36,11 @@
   \brief Moving edges
 */
 
+#include <algorithm>
 #include <cmath>  // std::fabs
 #include <limits> // numeric_limits
 #include <stdlib.h>
+#include <vector>
 #include <visp3/core/vpImageConvert.h>
 #include <visp3/core/vpImageFilter.h>
 #include <visp3/core/vpImagePoint.h>
@@ -79,6 +81,36 @@ double computeDelta(double deltai, double deltaj)
     delta += M_PI;
   }
   return (delta);
+}
+
+// Set the contrast threshold of a moving-edge site from the convolution at its location and the moving-edges
+// settings, as done in vpMeLine and vpMeEllipse. Without this, the site keeps a default threshold that doesn't
+// take into account the vpMe settings and that is not compatible with vpMe::NORMALIZED_THRESHOLD.
+static void setSiteContrastThreshold(const vpImage<unsigned char> &I, const vpMe *me, vpMeSite &site)
+{
+  // Work on a copy since vpMeSite::convolution() modifies the location of a site too close to the image border
+  vpMeSite tmp(site);
+  const double convolution = tmp.convolution(I, me);
+  const double contrastThreshold = fabs(convolution) * me->getThresholdMarginRatio();
+  site.setContrastThreshold(contrastThreshold, *me);
+}
+
+// Return the index of the curve sample that is the closest from an image point, considering only the samples from
+// a given index.
+static unsigned int closestCurveSample(const std::vector<vpImagePoint> &curve, unsigned int from,
+                                       const vpImagePoint &ip)
+{
+  unsigned int index = from;
+  double dmin = std::numeric_limits<double>::max();
+  const unsigned int nbSamples = static_cast<unsigned int>(curve.size());
+  for (unsigned int k = from; k < nbSamples; ++k) {
+    const double d = vpImagePoint::sqrDistance(curve[k], ip);
+    if (d < dmin) {
+      dmin = d;
+      index = k;
+    }
+  }
+  return index;
 }
 
 // Check if the image point is in the image and not to close to
@@ -249,6 +281,7 @@ void vpMeNurbs::sample(const vpImage<unsigned char> &I, bool doNotTrack)
       vpMeSite pix;
       pix.init(pt[0].get_i(), pt[0].get_j(), delta);
       pix.setDisplay(m_selectDisplay);
+      setSiteContrastThreshold(I, m_me, pix);
 
       m_meList.push_back(pix);
       pt_1 = pt[0];
@@ -353,6 +386,7 @@ void vpMeNurbs::seekExtremities(const vpImage<unsigned char> &I)
       if (vpImagePoint::distance(end[0], pt) < threshold)
         break;
       if (!outOfImage(P.get_i(), P.get_j(), 5, rows, cols)) {
+        setSiteContrastThreshold(I, m_me, P);
         trackCandidateSite(I, P, false);
 
         if (P.getState() == vpMeSite::NO_SUPPRESSION) {
@@ -396,6 +430,7 @@ void vpMeNurbs::seekExtremities(const vpImage<unsigned char> &I)
       if (vpImagePoint::distance(begin[0], pt) < threshold)
         break;
       if (!outOfImage(P.get_i(), P.get_j(), 5, rows, cols)) {
+        setSiteContrastThreshold(I, m_me, P);
         trackCandidateSite(I, P, false);
 
         if (P.getState() == vpMeSite::NO_SUPPRESSION) {
@@ -539,6 +574,7 @@ void vpMeNurbs::seekExtremitiesCanny(const vpImage<unsigned char> &I)
             findAngle(I, iPtemp, m_me, delta, convlt);
             pix.init(iPtemp.get_i(), iPtemp.get_j(), delta, convlt);
             pix.setDisplay(m_selectDisplay);
+            setSiteContrastThreshold(I, m_me, pix);
             --itList;
             m_meList.insert(itList, pix);
             ++itList;
@@ -675,6 +711,7 @@ void vpMeNurbs::seekExtremitiesCanny(const vpImage<unsigned char> &I)
             findAngle(I, iPtemp, m_me, delta, convlt);
             pix.init(iPtemp.get_i(), iPtemp.get_j(), delta, convlt);
             pix.setDisplay(m_selectDisplay);
+            setSiteContrastThreshold(I, m_me, pix);
             m_meList.push_back(pix);
             addedPt.push_back(pix);
             nbr++;
@@ -711,88 +748,105 @@ void vpMeNurbs::reSample(const vpImage<unsigned char> &I)
   }
 }
 
-void vpMeNurbs::localReSample(const vpImage<unsigned char> &I)
+void vpMeNurbs::localReSample(const vpImage<unsigned char> &I) { plugHoles(I); }
+
+unsigned int vpMeNurbs::plugHoles(const vpImage<unsigned char> &I)
 {
-  int rows = static_cast<int>(I.getHeight());
-  int cols = static_cast<int>(I.getWidth());
-  vpImagePoint *iP = nullptr;
+  if (!m_me) {
+    throw(vpTrackingException(vpTrackingException::initializationError, "Moving edges not initialized"));
+  }
 
-  int n = static_cast<int>(numberOfSignal());
+  const double sampleStep = fabs(m_me->getSampleStep());
+  if (sampleStep <= std::numeric_limits<double>::epsilon()) {
+    throw(vpTrackingException(vpTrackingException::fatalError, "vpMeNurbs::plugHoles() called with sample step = 0"));
+  }
 
+  const size_t minNbSites = 2;
+  if (m_meList.size() < minNbSites) {
+    return 0;
+  }
+
+  const int rows = static_cast<int>(I.getHeight());
+  const int cols = static_cast<int>(I.getWidth());
+
+  // Sample the nurbs with points distant from about half a pixel
+  const unsigned int nbCoarseSamples = 100;
+  double length = 0.;
+  vpImagePoint pt_1 = nurbs.computeCurvePoint(0.);
+  for (unsigned int k = 1; k <= nbCoarseSamples; ++k) {
+    vpImagePoint pt = nurbs.computeCurvePoint(static_cast<double>(k) / nbCoarseSamples);
+    length += vpImagePoint::distance(pt, pt_1);
+    pt_1 = pt;
+  }
+  const unsigned int nbSamples = std::max<unsigned int>(nbCoarseSamples, static_cast<unsigned int>(2. * length));
+  std::vector<vpImagePoint> curve(nbSamples + 1);
+  for (unsigned int k = 0; k <= nbSamples; ++k) {
+    curve[k] = nurbs.computeCurvePoint(static_cast<double>(k) / nbSamples);
+  }
+
+  // The sites are ordered along the nurbs: the curve sample that is the closest from a site is searched from the one
+  // found for the previous site
   std::list<vpMeSite>::iterator it = m_meList.begin();
-  std::list<vpMeSite>::iterator itNext = m_meList.begin();
+  unsigned int index = closestCurveSample(curve, 0, vpImagePoint(it->m_ifloat, it->m_jfloat));
+  std::list<vpMeSite>::iterator itNext = it;
   ++itNext;
 
-  unsigned int range_tmp = m_me->getRange();
-  m_me->setRange(2);
+  const unsigned int memory_range = m_me->getRange();
+  const unsigned int plugHolesRange = 2;
+  m_me->setRange(plugHolesRange);
 
-  while (itNext != m_meList.end() && n <= m_me->getPointsToTrack()) {
-    vpMeSite s = *it;          // current reference pixel
-    vpMeSite s_next = *itNext; // current reference pixel
+  const int border = 5;
+  const double minHoleFactor = 2.;
+  unsigned int nb_added_points = 0;
+  while (itNext != m_meList.end()) {
+    const vpImagePoint ip(it->m_ifloat, it->m_jfloat);
+    const vpImagePoint ipNext(itNext->m_ifloat, itNext->m_jfloat);
+    const unsigned int indexNext = closestCurveSample(curve, index, ipNext);
 
-    double d = vpMeSite::sqrDistance(s, s_next);
-    if (d > 4 * vpMath::sqr(m_me->getSampleStep()) && d < 1600) {
-      vpImagePoint iP0(s.m_ifloat, s.m_jfloat);
-      vpImagePoint iPend(s_next.m_ifloat, s_next.m_jfloat);
-      vpImagePoint iP_1(s.m_ifloat, s.m_jfloat);
-
-      double u = 0.0;
-      double ubegin = 0.0;
-      double uend = 0.0;
-      double dmin1_1 = 1e6;
-      double dmin2_1 = 1e6;
-      while (u < 1) {
-        u += 0.01;
-        double dmin1 = vpImagePoint::sqrDistance(nurbs.computeCurvePoint(u), iP0);
-        double dmin2 = vpImagePoint::sqrDistance(nurbs.computeCurvePoint(u), iPend);
-
-        if (dmin1 < dmin1_1) {
-          dmin1_1 = dmin1;
-          ubegin = u;
+    // There is a hole when at least one site could be inserted between two consecutive sites
+    if (vpImagePoint::distance(ip, ipNext) >= (minHoleFactor * sampleStep)) {
+      const int mask_sign = it->m_mask_sign;
+      vpImagePoint ipLast(ip);
+      for (unsigned int k = index + 1; k < indexNext; ++k) {
+        const vpImagePoint &pt = curve[k];
+        if ((vpImagePoint::distance(pt, ipLast) < sampleStep) || (vpImagePoint::distance(pt, ipNext) < sampleStep)) {
+          continue;
+        }
+        ipLast = pt;
+        if (outOfImage(pt, border, rows, cols)) {
+          continue;
+        }
+        const unsigned int i_uint = static_cast<unsigned int>(pt.get_i());
+        const unsigned int j_uint = static_cast<unsigned int>(pt.get_j());
+        if (!(inRoiMask(m_mask, i_uint, j_uint) && inMeMaskCandidates(m_maskCandidates, i_uint, j_uint))) {
+          continue;
         }
 
-        if (dmin2 < dmin2_1) {
-          dmin2_1 = dmin2;
-          uend = u;
-        }
-      }
-      u = ubegin;
+        vpImagePoint *der = nurbs.computeCurveDersPoint(static_cast<double>(k) / nbSamples, 1);
+        const double delta = computeDelta(der[1].get_i(), der[1].get_j());
+        delete[] der;
 
-      // if(( u != 1.0 || uend != 1.0)
-      if ((std::fabs(u - 1.0) > std::fabs(vpMath::maximum(u, 1.0)) * std::numeric_limits<double>::epsilon()) ||
-        (std::fabs(uend - 1.0) > std::fabs(vpMath::maximum(uend, 1.0)) * std::numeric_limits<double>::epsilon())) {
-        iP = nurbs.computeCurveDersPoint(u, 1);
-
-        while (vpImagePoint::sqrDistance(iP[0], iPend) > vpMath::sqr(m_me->getSampleStep()) && u < uend) {
-          u += 0.01;
-          /*if (iP!=nullptr)*/ {
-            delete[] iP;
-            iP = nullptr;
-          }
-          iP = nurbs.computeCurveDersPoint(u, 1);
-          if (vpImagePoint::sqrDistance(iP[0], iP_1) > vpMath::sqr(m_me->getSampleStep()) &&
-            !outOfImage(iP[0], 0, rows, cols)) {
-            double delta = computeDelta(iP[1].get_i(), iP[1].get_j());
-            vpMeSite pix;
-            pix.init(iP[0].get_i(), iP[0].get_j(), delta);
-            pix.setDisplay(m_selectDisplay);
-            trackCandidateSite(I, pix, false);
-            if (pix.getState() == vpMeSite::NO_SUPPRESSION) {
-              m_meList.insert(it, pix);
-              iP_1 = iP[0];
-            }
-          }
-        }
-        /*if (iP!=nullptr)*/ {
-          delete[] iP;
-          iP = nullptr;
+        vpMeSite pix;
+        pix.init(pt.get_i(), pt.get_j(), delta, 0, mask_sign);
+        pix.setDisplay(m_selectDisplay);
+        pix.setState(vpMeSite::NO_SUPPRESSION);
+        setSiteContrastThreshold(I, m_me, pix);
+        trackCandidateSite(I, pix, false);
+        if (pix.getState() == vpMeSite::NO_SUPPRESSION) {
+          // Insert the new site between the two sites that delimit the hole to keep the list ordered along the nurbs
+          m_meList.insert(itNext, pix);
+          ++nb_added_points;
         }
       }
     }
-    ++it;
+
+    it = itNext;
+    index = indexNext;
     ++itNext;
   }
-  m_me->setRange(range_tmp);
+  m_me->setRange(memory_range);
+
+  return nb_added_points;
 }
 
 void vpMeNurbs::supressNearPoints()
@@ -837,15 +891,18 @@ void vpMeNurbs::track(const vpImage<unsigned char> &I)
   // Suppressions des points ejectes par le tracking
   suppressPoints();
 
-  if (m_meList.size() == 1)
+  // The nurbs approximation needs at least 2 sites and as many sites as control points
+  const size_t minNbSites = 2;
+  if (m_meList.size() < std::max<size_t>(minNbSites, static_cast<size_t>(nbControlPoints))) {
     throw(vpTrackingException(vpTrackingException::notEnoughPointError, "Not enough valid me to track"));
+  }
 
   // Recalcule les parametres
   //  nurbs.globalCurveInterp(m_meList);
   nurbs.globalCurveApprox(m_meList, nbControlPoints);
 
-  // On resample localement
-  localReSample(I);
+  // Try adding new points in the holes
+  plugHoles(I);
 
   seekExtremities(I);
   if (enableCannyDetection)

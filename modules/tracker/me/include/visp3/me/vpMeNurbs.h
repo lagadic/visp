@@ -307,11 +307,30 @@ public:
   void supressNearPoints();
 
   /*!
+   * Try to add new moving-edges sites in the holes of the edge, meaning between two consecutive sites that are distant
+   * from at least two times the sample step set with vpMe::setSampleStep().
+   *
+   * The candidate sites are located on the nurbs, distant from the sample step, and tracked along a short range.
+   * Only the ones for which a correspondent is found are inserted in the moving-edges list, between the two sites
+   * that delimit the hole in order to keep the list ordered along the nurbs.
+   *
+   * \param I : Image in which the edge appears.
+   * \return The number of sites that are added.
+   *
+   * \sa getCandidateSitesQueries(), getCandidateSitesResults(), vpMeTrackerDisplay::displayCandidateSites()
+   */
+  unsigned int plugHoles(const vpImage<unsigned char> &I);
+
+  /*!
    * Resample a part of the edge if two vpMeSite are too far from each other.
    * In this case the method try to initialize any vpMeSite between the two
    * points.
    *
+   * This function is equivalent to plugHoles().
+   *
    * \param I : Image in which the edge appears.
+   *
+   * \sa plugHoles()
    */
   void localReSample(const vpImage<unsigned char> &I);
 
