@@ -238,33 +238,6 @@ public:
   unsigned int getNumberOfGoodPoints() const { return m_numberOfGoodPoints; }
 
   /*!
-   * During the last call to track(), plugHoles() tries to fill the holes and the extremities of the moving-edges
-   * list with new sites that are searched along a shorter range given by getPlugHolesRange().
-   * This function returns these candidate sites before their tracking, which is useful to display their search range.
-   * Only the candidates that found a correspondent are added to the list of moving-edges.
-   *
-   * \sa getPlugHolesResults(), getPlugHolesRange(), vpMeEllipseDisplay::displayPlugHoles()
-   */
-  inline const std::vector<vpMeSite> &getPlugHolesQueries() const { return m_plugHolesQueries; }
-
-  /*!
-   * Returns the candidate sites considered by plugHoles() during the last call to track(), after their tracking.
-   * Each element corresponds to the one with the same index in getPlugHolesQueries(). Its state indicates if a
-   * correspondent was found (vpMeSite::NO_SUPPRESSION) or not.
-   *
-   * \sa getPlugHolesQueries(), getPlugHolesRange(), vpMeEllipseDisplay::displayPlugHoles()
-   */
-  inline const std::vector<vpMeSite> &getPlugHolesResults() const { return m_plugHolesResults; }
-
-  /*!
-   * Returns the range used by plugHoles() to search the correspondent of the candidate sites during the last call
-   * to track().
-   *
-   * \sa getPlugHolesQueries(), getPlugHolesResults()
-   */
-  inline unsigned int getPlugHolesRange() const { return m_plugHolesRange; }
-
-  /*!
    * Gets the first endpoint of the ellipse arc (corresponding to alpha1,
    * not alphamin) when an arc is tracked.
    *
@@ -607,12 +580,6 @@ protected:
   bool m_trackArc;
   //! Epsilon value used to check if arc angles are the same
   double m_arcEpsilon;
-  //! Candidate sites considered by plugHoles() before their tracking.
-  std::vector<vpMeSite> m_plugHolesQueries;
-  //! Candidate sites considered by plugHoles() after their tracking.
-  std::vector<vpMeSite> m_plugHolesResults;
-  //! Range used by plugHoles() to track the candidate sites.
-  unsigned int m_plugHolesRange;
 
   /*!
    * Computes the length of the semi major axis \f$ a \f$, the length of the

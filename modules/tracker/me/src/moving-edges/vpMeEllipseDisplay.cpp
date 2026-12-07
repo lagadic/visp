@@ -40,28 +40,6 @@
 
 BEGIN_VISP_NAMESPACE
 
-#ifndef DOXYGEN_SHOULD_SKIP_THIS
-namespace
-{
-template <class Type>
-void vp_me_ellipse_display_plug_holes(const vpImage<Type> &I, const vpMeEllipse &ellipse, const vpColor &rangeColor,
-                                      unsigned int crossSize)
-{
-  const std::vector<vpMeSite> &queries = ellipse.getPlugHolesQueries();
-  const std::vector<vpMeSite> &results = ellipse.getPlugHolesResults();
-  const unsigned int range = ellipse.getPlugHolesRange();
-  const size_t nbQueries = queries.size();
-  for (size_t i = 0; i < nbQueries; ++i) {
-    vpMeTrackerDisplay::displayMeSiteRange(I, queries[i], range, rangeColor);
-  }
-  const size_t nbResults = results.size();
-  for (size_t i = 0; i < nbResults; ++i) {
-    vpMeTrackerDisplay::displayMeSiteResult(I, results[i], range, crossSize);
-  }
-}
-} // namespace
-#endif // DOXYGEN_SHOULD_SKIP_THIS
-
 void vpMeEllipseDisplay::display(const vpImage<unsigned char> &I, const vpMeEllipse &ellipse, const vpColor &color,
                                  unsigned int thickness)
 {
@@ -90,18 +68,6 @@ void vpMeEllipseDisplay::displayEllipse(const vpImage<vpRGBa> &I, const vpImageP
                                         const double &highalpha, const vpColor &color, unsigned int thickness)
 {
   vpDisplay::displayEllipse(I, center, A, B, E, smallalpha, highalpha, false, color, thickness, true, true);
-}
-
-void vpMeEllipseDisplay::displayPlugHoles(const vpImage<unsigned char> &I, const vpMeEllipse &ellipse,
-                                          const vpColor &rangeColor, unsigned int crossSize)
-{
-  vp_me_ellipse_display_plug_holes(I, ellipse, rangeColor, crossSize);
-}
-
-void vpMeEllipseDisplay::displayPlugHoles(const vpImage<vpRGBa> &I, const vpMeEllipse &ellipse,
-                                          const vpColor &rangeColor, unsigned int crossSize)
-{
-  vp_me_ellipse_display_plug_holes(I, ellipse, rangeColor, crossSize);
 }
 
 std::vector<vpImagePoint> vpMeEllipseDisplay::getClickedPoints(const vpImage<unsigned char> &I, bool trackCircle,

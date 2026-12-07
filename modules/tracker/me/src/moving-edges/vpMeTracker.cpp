@@ -55,13 +55,15 @@ void vpMeTracker::init()
 }
 
 vpMeTracker::vpMeTracker()
-  : m_meList(), m_me(nullptr), m_nGoodElement(0), m_mask(nullptr), m_maskCandidates(nullptr), m_selectDisplay(vpMeSite::NONE)
+  : m_meList(), m_me(nullptr), m_nGoodElement(0), m_mask(nullptr), m_maskCandidates(nullptr), m_selectDisplay(vpMeSite::NONE),
+  m_candidateSitesQueries(), m_candidateSitesResults(), m_candidateSitesRange(0), m_trackedSites()
 {
   init();
 }
 
 vpMeTracker::vpMeTracker(const vpMeTracker &meTracker)
-  : vpTracker(meTracker), m_meList(), m_me(nullptr), m_nGoodElement(0), m_mask(nullptr), m_maskCandidates(nullptr), m_selectDisplay(vpMeSite::NONE)
+  : vpTracker(meTracker), m_meList(), m_me(nullptr), m_nGoodElement(0), m_mask(nullptr), m_maskCandidates(nullptr), m_selectDisplay(vpMeSite::NONE),
+  m_candidateSitesQueries(), m_candidateSitesResults(), m_candidateSitesRange(0), m_trackedSites()
 {
   init();
 
@@ -69,6 +71,10 @@ vpMeTracker::vpMeTracker(const vpMeTracker &meTracker)
   m_meList = meTracker.m_meList;
   m_nGoodElement = meTracker.m_nGoodElement;
   m_selectDisplay = meTracker.m_selectDisplay;
+  m_candidateSitesQueries = meTracker.m_candidateSitesQueries;
+  m_candidateSitesResults = meTracker.m_candidateSitesResults;
+  m_candidateSitesRange = meTracker.m_candidateSitesRange;
+  m_trackedSites = meTracker.m_trackedSites;
 }
 
 void vpMeTracker::reset()
@@ -85,7 +91,26 @@ vpMeTracker &vpMeTracker::operator=(vpMeTracker &meTracker)
   m_me = meTracker.m_me;
   m_selectDisplay = meTracker.m_selectDisplay;
   m_nGoodElement = meTracker.m_nGoodElement;
+  m_candidateSitesQueries = meTracker.m_candidateSitesQueries;
+  m_candidateSitesResults = meTracker.m_candidateSitesResults;
+  m_candidateSitesRange = meTracker.m_candidateSitesRange;
+  m_trackedSites = meTracker.m_trackedSites;
   return *this;
+}
+
+void vpMeTracker::resetCandidateSites()
+{
+  m_candidateSitesQueries.clear();
+  m_candidateSitesResults.clear();
+  m_candidateSitesRange = 0;
+}
+
+void vpMeTracker::trackCandidateSite(const vpImage<unsigned char> &I, vpMeSite &site, bool test_contrast)
+{
+  m_candidateSitesQueries.push_back(site);
+  site.track(I, m_me, test_contrast);
+  m_candidateSitesResults.push_back(site);
+  m_candidateSitesRange = m_me->getRange();
 }
 
 static bool isSuppressZero(const vpMeSite &P) { return (P.getState() == vpMeSite::NO_SUPPRESSION); }
@@ -222,6 +247,7 @@ void vpMeTracker::track(const vpImage<unsigned char> &I)
   }
 
   m_nGoodElement = 0;
+  m_trackedSites.clear();
 
   // Loop through list of sites to track
   std::list<vpMeSite>::iterator it = m_meList.begin();
@@ -243,6 +269,8 @@ void vpMeTracker::track(const vpImage<unsigned char> &I)
         // Site outside mask
         s.setState(vpMeSite::OUTSIDE_ROI_MASK);
       }
+      // Memorize the tracking result, since the inherited classes may remove the site from the list
+      m_trackedSites.push_back(s);
     }
 
     *it = s;

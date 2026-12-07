@@ -550,7 +550,7 @@ int main(int argc, const char **argv)
       if (opt_display) {
         vpMeEllipseDisplay::display(I, me_ellipse, vpColor::green, thickness);
         vpMeEllipseDisplay::displayMeSitesResult(I, me_ellipse);
-        vpMeEllipseDisplay::displayPlugHoles(I, me_ellipse);
+        vpMeEllipseDisplay::displayCandidateSites(I, me_ellipse);
         vpDisplay::flush(I);
         if (opt_click_allowed) {
           vpMouseButton::vpMouseButtonType button;

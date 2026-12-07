@@ -225,7 +225,7 @@ int main(int argc, char **argv)
       ellipse.track(I);
       vpMeEllipseDisplay::display(I, ellipse, vpColor::red);
       vpMeEllipseDisplay::displayMeSitesResult(I, ellipse);
-      vpMeEllipseDisplay::displayPlugHoles(I, ellipse);
+      vpMeEllipseDisplay::displayCandidateSites(I, ellipse);
       //! [me ellipse display]
       if (vpDisplay::getClick(I, false)) {
         quit = true;

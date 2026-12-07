@@ -85,6 +85,38 @@ public:
   static vpColor getMeSiteStateColor(const vpMeSite::vpMeSiteState &state);
 
   /*!
+   * Display the candidate sites that the tracker tried to add during the last call to track() to fill the holes or
+   * extend the extremities of the moving-edges list (see vpMeTracker::getCandidateSitesQueries()).
+   * For each candidate, the search range is displayed with \e rangeColor, then the result of the search is displayed
+   * as in displayMeSiteResult().
+   *
+   * This function is to call after the track() function of the tracker.
+   *
+   * \param[in] I : The image used as background.
+   * \param[in] tracker : The moving-edges tracker.
+   * \param[in] rangeColor : Color of the search range pixels.
+   * \param[in] crossSize : Size of the crosses used to display the result.
+   */
+  static void displayCandidateSites(const vpImage<unsigned char> &I, const vpMeTracker &tracker,
+                                    const vpColor &rangeColor = vpColor::yellow, unsigned int crossSize = 3);
+
+  /*!
+   * Display the candidate sites that the tracker tried to add during the last call to track() to fill the holes or
+   * extend the extremities of the moving-edges list (see vpMeTracker::getCandidateSitesQueries()).
+   * For each candidate, the search range is displayed with \e rangeColor, then the result of the search is displayed
+   * as in displayMeSiteResult().
+   *
+   * This function is to call after the track() function of the tracker.
+   *
+   * \param[in] I : The image used as background.
+   * \param[in] tracker : The moving-edges tracker.
+   * \param[in] rangeColor : Color of the search range pixels.
+   * \param[in] crossSize : Size of the crosses used to display the result.
+   */
+  static void displayCandidateSites(const vpImage<vpRGBa> &I, const vpMeTracker &tracker,
+                                    const vpColor &rangeColor = vpColor::yellow, unsigned int crossSize = 3);
+
+  /*!
    * Display a moving-edge site with a color corresponding to its state.
    *
    * \param[in] I : The image used as background.
@@ -223,6 +255,8 @@ public:
    *
    * The colors are the ones given by getMeSiteStateColor(), as in displayMeSites().
    * Sites in other states are not displayed. This function is to call after vpMeTracker::track().
+   * It uses vpMeTracker::getTrackedSites() so that the sites without correspondent are displayed, even if they were
+   * removed from the moving-edges list by the tracker.
    *
    * \param[in] I : The image used as background.
    * \param[in] tracker : The moving-edges tracker.
@@ -240,6 +274,8 @@ public:
    *
    * The colors are the ones given by getMeSiteStateColor(), as in displayMeSites().
    * Sites in other states are not displayed. This function is to call after vpMeTracker::track().
+   * It uses vpMeTracker::getTrackedSites() so that the sites without correspondent are displayed, even if they were
+   * removed from the moving-edges list by the tracker.
    *
    * \param[in] I : The image used as background.
    * \param[in] tracker : The moving-edges tracker.

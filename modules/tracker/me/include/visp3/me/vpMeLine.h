@@ -151,7 +151,10 @@ BEGIN_VISP_NAMESPACE
  * \endcode
  *
  * \note It is possible to display the line as an overlay. For that you
- * must use the display function of the class vpMeLine.
+ * should rather use vpMeLineDisplay class. The display functions of this class (display(), displayLine(),
+ * and initTracking() by user clicks) are only available when ViSP is built with the display embedded in the
+ * trackers, that is when `VISP_BUILD_EMBEDDED_DISPLAY` macro is defined in vpConfig.h (CMake option
+ * `BUILD_EMBEDDED_DISPLAY=ON`, default). They are kept for backward compatibility.
 */
 class VISP_EXPORT vpMeLine : public vpMeTracker
 {
@@ -176,6 +179,7 @@ public:
    */
   vpMeLine &operator=(const vpMeLine &meline);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
    * Display me line.
    *
@@ -199,6 +203,7 @@ public:
    * \param thickness : Drawings thickness.
    */
   void display(const vpImage<vpRGBa> &I, const vpColor &color, unsigned int thickness = 1);
+#endif
 
   /*!
    * Gets the parameters a,b,c of the line with equation a*x + b*y + c = 0 as a
@@ -273,6 +278,7 @@ public:
     return m_theta;
   }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
    * Initialization of the tracking. Ask the user to click on two points
    * from the line to track.
@@ -280,6 +286,7 @@ public:
    * \param I : Image in which the line appears.
    */
   void initTracking(const vpImage<unsigned char> &I);
+#endif
 
   /*!
    * Initialization of the tracking. The line is defined thanks to the
@@ -298,6 +305,7 @@ public:
    */
   void track(const vpImage<unsigned char> &I);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
    * Display of a moving line thanks to its equation parameters and its
    * extremities.
@@ -367,6 +375,7 @@ public:
   static void displayLine(const vpImage<vpRGBa> &I, const vpMeSite &PExt1, const vpMeSite &PExt2,
                           const std::list<vpMeSite> &site_list, const double &A, const double &B, const double &C,
                           const vpColor &color = vpColor::green, unsigned int thickness = 1);
+#endif
 
   /*!
    * Computes the intersection point of two lines. The result is given in
@@ -557,6 +566,7 @@ public:
     C = m_c;
   }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
    * \deprecated Use rather displayLine().
    */
@@ -584,6 +594,7 @@ public:
   VP_DEPRECATED static void display(const vpImage<vpRGBa> &I, const vpMeSite &PExt1, const vpMeSite &PExt2,
                                     const std::list<vpMeSite> &site_list, const double &A, const double &B, const double &C,
                                     const vpColor &color = vpColor::green, unsigned int thickness = 1);
+#endif // VISP_BUILD_EMBEDDED_DISPLAY
   //@}
 #endif
 };

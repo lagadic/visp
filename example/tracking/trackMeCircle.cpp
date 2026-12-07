@@ -315,7 +315,7 @@ int main(int argc, const char **argv)
     E1.track(I);
     if (opt_display) {
       vpMeEllipseDisplay::displayMeSitesResult(I, E1);
-      vpMeEllipseDisplay::displayPlugHoles(I, E1);
+      vpMeEllipseDisplay::displayCandidateSites(I, E1);
       vpDisplay::flush(I);
     }
 

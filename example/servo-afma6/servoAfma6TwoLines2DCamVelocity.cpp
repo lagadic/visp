@@ -55,6 +55,7 @@
 #include <visp3/robot/vpRobotAfma6.h>
 #include <visp3/sensor/vpRealSense2.h>
 #include <visp3/me/vpMeLine.h>
+#include <visp3/me/vpMeLineDisplay.h>
 #include <visp3/visual_features/vpFeatureBuilder.h>
 #include <visp3/visual_features/vpFeatureLine.h>
 #include <visp3/vs/vpServo.h>
@@ -111,7 +112,7 @@ int main()
       line[i].setDisplay(vpMeSite::RANGE_RESULT);
       line[i].setMe(&me);
 
-      line[i].initTracking(I);
+      vpMeLineDisplay::initTracking(I, line[i]);
       line[i].track(I);
       vpDisplay::flush(I);
     }
@@ -179,7 +180,7 @@ int main()
       // Track the lines and update the features
       for (unsigned int i = 0; i < nb_lines; ++i) {
         line[i].track(I);
-        line[i].display(I, vpColor::red);
+        vpMeLineDisplay::display(I, line[i], vpColor::red);
 
         vpFeatureBuilder::create(s_line[i], cam, line[i]);
 

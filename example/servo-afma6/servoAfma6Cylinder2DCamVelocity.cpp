@@ -57,6 +57,7 @@
 #include <visp3/core/vpHomogeneousMatrix.h>
 #include <visp3/core/vpMath.h>
 #include <visp3/me/vpMeLine.h>
+#include <visp3/me/vpMeLineDisplay.h>
 #include <visp3/visual_features/vpFeatureBuilder.h>
 #include <visp3/visual_features/vpFeatureLine.h>
 #include <visp3/robot/vpRobotAfma6.h>
@@ -317,7 +318,7 @@ int main(int argc, char **argv)
       line[i].setDisplay(vpMeSite::RANGE_RESULT);
       line[i].setMe(&me);
 
-      line[i].initTracking(I);
+      vpMeLineDisplay::initTracking(I, line[i]);
       line[i].track(I);
       vpDisplay::flush(I);
     }
@@ -401,7 +402,7 @@ int main(int argc, char **argv)
       // Track the two edges and update the features
       for (unsigned int i = 0; i < nblines; ++i) {
         line[i].track(I);
-        line[i].display(I, vpColor::red);
+        vpMeLineDisplay::display(I, line[i], vpColor::red);
 
         vpFeatureBuilder::create(s_line[i], cam, line[i]);
         //std::cout << "line " << i << " rho: " << s[i].getRho() << " theta: " << vpMath::deg(s[i].getTheta()) << " deg" << std::endl;

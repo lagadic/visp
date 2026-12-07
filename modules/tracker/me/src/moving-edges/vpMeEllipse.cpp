@@ -48,8 +48,7 @@ BEGIN_VISP_NAMESPACE
 vpMeEllipse::vpMeEllipse()
   : m_K(), m_iPc(), m_a(0.), m_b(0.), m_e(0.), m_iP1(), m_iP2(), m_alpha1(0), m_ce(0.), m_se(0.), m_angleList(), m_m00(0.),
   m_thresholdWeight(0.2), m_alphamin(0.), m_alphamax(0.), m_uc(0.), m_vc(0.), m_n20(0.), m_n11(0.), m_n02(0.),
-  m_expectedDensity(0), m_numberOfGoodPoints(0), m_trackCircle(false), m_trackArc(false), m_arcEpsilon(1e-6),
-  m_plugHolesQueries(), m_plugHolesResults(), m_plugHolesRange(0)
+  m_expectedDensity(0), m_numberOfGoodPoints(0), m_trackCircle(false), m_trackArc(false), m_arcEpsilon(1e-6)
 {
   const unsigned int val_2 = 2;
   const unsigned int val_6 = 6;
@@ -100,9 +99,6 @@ vpMeEllipse &vpMeEllipse::operator=(const vpMeEllipse &me_ellipse)
   m_trackCircle = me_ellipse.m_trackCircle;
   m_trackArc = me_ellipse.m_trackArc;
   m_arcEpsilon = me_ellipse.m_arcEpsilon;
-  m_plugHolesQueries = me_ellipse.m_plugHolesQueries;
-  m_plugHolesResults = me_ellipse.m_plugHolesResults;
-  m_plugHolesRange = me_ellipse.m_plugHolesRange;
 
   return *this;
 }
@@ -386,11 +382,6 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
   unsigned int memory_range = m_me->getRange();
   m_me->setRange(range_default);
 
-  // Keep track of the candidate sites, useful for display purpose
-  m_plugHolesQueries.clear();
-  m_plugHolesResults.clear();
-  m_plugHolesRange = range_default;
-
   // Perimeter of the ellipse using Ramanujan formula
   double perim = M_PI * ((3.0 * (m_a + m_b)) - sqrt(((3.0 * m_a) + m_b) * (m_a + (3.0 * m_b))));
   // Number of points for a complete ellipse
@@ -426,9 +417,7 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
             double convolution = pix.convolution(I, m_me);
             double contrastThreshold = fabs(convolution) * marginRatio;
             pix.setContrastThreshold(contrastThreshold, *m_me);
-            m_plugHolesQueries.push_back(pix);
-            pix.track(I, m_me, false);
-            m_plugHolesResults.push_back(pix);
+            trackCandidateSite(I, pix, false);
             if (pix.getState() == vpMeSite::NO_SUPPRESSION) { // good point
               ++nb_pts_added;
               iP.set_ij(pix.get_ifloat(), pix.get_jfloat());
@@ -481,9 +470,7 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
           double convolution = pix.convolution(I, m_me);
           double contrastThreshold = fabs(convolution) * marginRatio;
           pix.setContrastThreshold(contrastThreshold, *m_me);
-          m_plugHolesQueries.push_back(pix);
-          pix.track(I, m_me, false);
-          m_plugHolesResults.push_back(pix);
+          trackCandidateSite(I, pix, false);
           if (pix.getState() == vpMeSite::NO_SUPPRESSION) { // good point
             ++nb_pts_added;
             iP.set_ij(pix.get_ifloat(), pix.get_jfloat());
@@ -531,9 +518,7 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
         double convolution = pix.convolution(I, m_me);
         double contrastThreshold = fabs(convolution) * marginRatio;
         pix.setContrastThreshold(contrastThreshold, *m_me);
-        m_plugHolesQueries.push_back(pix);
-        pix.track(I, m_me, false);
-        m_plugHolesResults.push_back(pix);
+        trackCandidateSite(I, pix, false);
         if (pix.getState() == vpMeSite::NO_SUPPRESSION) {
           ++nb_pts_added;
           iP.set_ij(pix.get_ifloat(), pix.get_jfloat());
@@ -575,9 +560,7 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
         double convolution = pix.convolution(I, m_me);
         double contrastThreshold = fabs(convolution) * marginRatio;
         pix.setContrastThreshold(contrastThreshold, *m_me);
-        m_plugHolesQueries.push_back(pix);
-        pix.track(I, m_me, false);
-        m_plugHolesResults.push_back(pix);
+        trackCandidateSite(I, pix, false);
         if (pix.getState() == vpMeSite::NO_SUPPRESSION) {
           ++nb_pts_added;
           iP.set_ij(pix.get_ifloat(), pix.get_jfloat());
@@ -717,6 +700,7 @@ void vpMeEllipse::initTracking(const vpImage<unsigned char> &I, const vpColVecto
 */
 void vpMeEllipse::track(const vpImage<unsigned char> &I)
 {
+  resetCandidateSites();
   vpMeTracker::track(I);
 
   // recompute alpha1 and alpha2 in case they have been changed by setEndPoints()

@@ -35,6 +35,7 @@
 
 #include <cmath>
 #include <list>
+#include <vector>
 
 #include <visp3/core/vpDisplay.h>
 #include <visp3/core/vpImagePoint.h>
@@ -117,10 +118,29 @@ void vp_me_display_sites_result(const vpImage<Type> &I, const vpMeTracker &track
   if (me == nullptr) {
     return;
   }
-  const std::list<vpMeSite> meList = tracker.getMeList();
-  std::list<vpMeSite>::const_iterator end = meList.end();
-  for (std::list<vpMeSite>::const_iterator it = meList.begin(); it != end; ++it) {
-    vp_me_display_site_result(I, *it, me->getRange(), crossSize);
+  // Use the sites memorized just after their tracking, since the ones without correspondent are removed from the
+  // moving-edges list by the inherited classes
+  const std::vector<vpMeSite> &sites = tracker.getTrackedSites();
+  const size_t nbSites = sites.size();
+  for (size_t i = 0; i < nbSites; ++i) {
+    vp_me_display_site_result(I, sites[i], me->getRange(), crossSize);
+  }
+}
+
+template <class Type>
+void vp_me_display_candidate_sites(const vpImage<Type> &I, const vpMeTracker &tracker, const vpColor &rangeColor,
+                                   unsigned int crossSize)
+{
+  const std::vector<vpMeSite> &queries = tracker.getCandidateSitesQueries();
+  const std::vector<vpMeSite> &results = tracker.getCandidateSitesResults();
+  const unsigned int range = tracker.getCandidateSitesRange();
+  const size_t nbQueries = queries.size();
+  for (size_t i = 0; i < nbQueries; ++i) {
+    vp_me_display_site_range(I, queries[i], range, rangeColor);
+  }
+  const size_t nbResults = results.size();
+  for (size_t i = 0; i < nbResults; ++i) {
+    vp_me_display_site_result(I, results[i], range, crossSize);
   }
 }
 } // namespace
@@ -221,6 +241,18 @@ void vpMeTrackerDisplay::displayMeSitesResult(const vpImage<vpRGBa> &I, const vp
                                               unsigned int crossSize)
 {
   vp_me_display_sites_result(I, tracker, crossSize);
+}
+
+void vpMeTrackerDisplay::displayCandidateSites(const vpImage<unsigned char> &I, const vpMeTracker &tracker,
+                                               const vpColor &rangeColor, unsigned int crossSize)
+{
+  vp_me_display_candidate_sites(I, tracker, rangeColor, crossSize);
+}
+
+void vpMeTrackerDisplay::displayCandidateSites(const vpImage<vpRGBa> &I, const vpMeTracker &tracker,
+                                               const vpColor &rangeColor, unsigned int crossSize)
+{
+  vp_me_display_candidate_sites(I, tracker, rangeColor, crossSize);
 }
 
 END_VISP_NAMESPACE

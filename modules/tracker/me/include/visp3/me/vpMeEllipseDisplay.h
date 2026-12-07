@@ -71,7 +71,7 @@ BEGIN_VISP_NAMESPACE
  *   ellipse.track(I);
  *   vpMeEllipseDisplay::display(I, ellipse, vpColor::red);
  *   vpMeEllipseDisplay::displayMeSitesResult(I, ellipse); // Tracking result
- *   vpMeEllipseDisplay::displayPlugHoles(I, ellipse); // Sites added to fill the holes
+ *   vpMeEllipseDisplay::displayCandidateSites(I, ellipse); // Sites added to fill the holes
  *   // or vpMeEllipseDisplay::displayMeSites(I, ellipse); to display the sites with a color depending on their state
  *   vpDisplay::flush(I);
  * }
@@ -143,38 +143,6 @@ public:
   static void displayEllipse(const vpImage<vpRGBa> &I, const vpImagePoint &center, const double &A, const double &B,
                              const double &E, const double &smallalpha, const double &highalpha,
                              const vpColor &color = vpColor::green, unsigned int thickness = 1);
-
-  /*!
-   * Display the candidate sites that vpMeEllipse::track() tried to add with a shorter search range to fill the
-   * holes and the extremities of the moving-edges list (see vpMeEllipse::getPlugHolesQueries()).
-   * For each candidate, the search range is displayed with \e rangeColor, then the result of the search is displayed
-   * as in vpMeTrackerDisplay::displayMeSiteResult().
-   *
-   * This function is to call after vpMeEllipse::track().
-   *
-   * \param[in] I : The image used as background.
-   * \param[in] ellipse : The ellipse tracker.
-   * \param[in] rangeColor : Color of the search range pixels.
-   * \param[in] crossSize : Size of the crosses used to display the result.
-   */
-  static void displayPlugHoles(const vpImage<unsigned char> &I, const vpMeEllipse &ellipse,
-                               const vpColor &rangeColor = vpColor::yellow, unsigned int crossSize = 3);
-
-  /*!
-   * Display the candidate sites that vpMeEllipse::track() tried to add with a shorter search range to fill the
-   * holes and the extremities of the moving-edges list (see vpMeEllipse::getPlugHolesQueries()).
-   * For each candidate, the search range is displayed with \e rangeColor, then the result of the search is displayed
-   * as in vpMeTrackerDisplay::displayMeSiteResult().
-   *
-   * This function is to call after vpMeEllipse::track().
-   *
-   * \param[in] I : The image used as background.
-   * \param[in] ellipse : The ellipse tracker.
-   * \param[in] rangeColor : Color of the search range pixels.
-   * \param[in] crossSize : Size of the crosses used to display the result.
-   */
-  static void displayPlugHoles(const vpImage<vpRGBa> &I, const vpMeEllipse &ellipse,
-                               const vpColor &rangeColor = vpColor::yellow, unsigned int crossSize = 3);
 
   /*!
    * Ask the user to click on points located on the ellipse (5 points) or on the circle (3 points) to be
