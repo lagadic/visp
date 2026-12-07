@@ -277,11 +277,17 @@ public:
    */
   virtual void sample(const vpImage<unsigned char> &image, bool doNotTrack = false) = 0;
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
-   * Set type of moving-edges display.
+   * Set type of moving-edges display done during the tracking.
    * @param select : Display type selector.
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpMeTrackerDisplay::displayMeSitesRange() before the tracking and
+   * vpMeTrackerDisplay::displayMeSitesResult() after the tracking, that are always available.
    */
   void setDisplay(vpMeSite::vpMeSiteDisplayType select) { m_selectDisplay = select; }
+#endif
 
   /*!
    * Set the mask.

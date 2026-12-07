@@ -229,7 +229,9 @@ vpMeSite *vpMeSite::getQueryList(const vpImage<unsigned char> &I, const int &ran
     // Copy parent's convolution
     vpMeSite pel;
     pel.init(ii, jj, m_alpha, m_convlt, m_mask_sign, m_contrastThreshold);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     pel.setDisplay(m_selectDisplay); // Display
+#endif
 
     // Add site to the query list
     list_query_pixels[n] = pel;

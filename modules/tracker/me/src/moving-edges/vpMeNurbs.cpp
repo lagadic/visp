@@ -280,7 +280,9 @@ void vpMeNurbs::sample(const vpImage<unsigned char> &I, bool doNotTrack)
       vpImagePoint::sqrDistance(pt[0], pt_1) >= vpMath::sqr(m_me->getSampleStep())) {
       vpMeSite pix;
       pix.init(pt[0].get_i(), pt[0].get_j(), delta);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
       pix.setDisplay(m_selectDisplay);
+#endif
       setSiteContrastThreshold(I, m_me, pix);
 
       m_meList.push_back(pix);
@@ -363,7 +365,9 @@ void vpMeNurbs::seekExtremities(const vpImage<unsigned char> &I)
 
     // Init vpMeSite
     P.init(begin[0].get_i(), begin[0].get_j(), (m_meList.front()).getAlpha(), 0, (m_meList.front()).m_mask_sign);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     P.setDisplay(m_selectDisplay);
+#endif
 
     // Set the range
     unsigned int memory_range = m_me->getRange();
@@ -413,7 +417,9 @@ void vpMeNurbs::seekExtremities(const vpImage<unsigned char> &I)
       beginPtFound++;
 
     P.init(end[0].get_i(), end[0].get_j(), (m_meList.back()).getAlpha(), 0, (m_meList.back()).m_mask_sign);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     P.setDisplay(m_selectDisplay);
+#endif
 
     bool endPtAdded = false;
     angle = atan2(end[1].get_i(), end[1].get_j());
@@ -573,7 +579,9 @@ void vpMeNurbs::seekExtremitiesCanny(const vpImage<unsigned char> &I)
           if (!exist) {
             findAngle(I, iPtemp, m_me, delta, convlt);
             pix.init(iPtemp.get_i(), iPtemp.get_j(), delta, convlt);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
             pix.setDisplay(m_selectDisplay);
+#endif
             setSiteContrastThreshold(I, m_me, pix);
             --itList;
             m_meList.insert(itList, pix);
@@ -710,7 +718,9 @@ void vpMeNurbs::seekExtremitiesCanny(const vpImage<unsigned char> &I)
           if (!exist) {
             findAngle(I, iPtemp, m_me, delta, convlt);
             pix.init(iPtemp.get_i(), iPtemp.get_j(), delta, convlt);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
             pix.setDisplay(m_selectDisplay);
+#endif
             setSiteContrastThreshold(I, m_me, pix);
             m_meList.push_back(pix);
             addedPt.push_back(pix);
@@ -828,7 +838,9 @@ unsigned int vpMeNurbs::plugHoles(const vpImage<unsigned char> &I)
 
         vpMeSite pix;
         pix.init(pt.get_i(), pt.get_j(), delta, 0, mask_sign);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         pix.setDisplay(m_selectDisplay);
+#endif
         pix.setState(vpMeSite::NO_SUPPRESSION);
         setSiteContrastThreshold(I, m_me, pix);
         trackCandidateSite(I, pix, false);

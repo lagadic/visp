@@ -159,7 +159,9 @@ void vpMeLine::sample(const vpImage<unsigned char> &I, bool doNotTrack)
       if (inRoiMask(m_mask, is_uint, js_uint) && inMeMaskCandidates(m_maskCandidates, is_uint, js_uint)) {
         vpMeSite pix;
         pix.init(is, js, m_delta, 0, m_sign);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         pix.setDisplay(m_selectDisplay);
+#endif
         pix.setState(vpMeSite::NO_SUPPRESSION);
         double convolution = pix.convolution(I, m_me);
         double contrastThreshold = fabs(convolution) * marginRatio;
@@ -411,7 +413,9 @@ unsigned int vpMeLine::plugHoles(const vpImage<unsigned char> &I)
           if (inRoiMask(m_mask, is_uint, js_uint) && inMeMaskCandidates(m_maskCandidates, is_uint, js_uint)) {
             vpMeSite pix;
             pix.init(is, js, m_delta, 0, m_sign);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
             pix.setDisplay(m_selectDisplay);
+#endif
             pix.setState(vpMeSite::NO_SUPPRESSION);
             double convolution = pix.convolution(I, m_me);
             double contrastThreshold = fabs(convolution) * marginRatio;
@@ -468,7 +472,9 @@ unsigned int vpMeLine::seekExtremities(const vpImage<unsigned char> &I)
 
   vpMeSite P;
   P.init(static_cast<int>(id1), static_cast<int>(jd1), m_delta, 0, m_sign);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   P.setDisplay(m_selectDisplay);
+#endif
   const double marginRatio = m_me->getThresholdMarginRatio();
 
   unsigned int memory_range = m_me->getRange();

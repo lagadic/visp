@@ -351,7 +351,9 @@ void vpMeEllipse::sample(const vpImage<unsigned char> &I, bool doNotTrack)
         vpMeSite pix;
         // (i,j) frame used for vpMeSite
         pix.init(iP.get_i(), iP.get_j(), theta);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         pix.setDisplay(m_selectDisplay);
+#endif
         pix.setState(vpMeSite::NO_SUPPRESSION);
         const double marginRatio = m_me->getThresholdMarginRatio();
         double convolution = pix.convolution(I, m_me);
@@ -412,7 +414,9 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
             double theta = computeTheta(iP);
             vpMeSite pix;
             pix.init(iP.get_i(), iP.get_j(), theta);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
             pix.setDisplay(m_selectDisplay);
+#endif
             pix.setState(vpMeSite::NO_SUPPRESSION);
             double convolution = pix.convolution(I, m_me);
             double contrastThreshold = fabs(convolution) * marginRatio;
@@ -465,7 +469,9 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
           double theta = computeTheta(iP);
           vpMeSite pix;
           pix.init(iP.get_i(), iP.get_j(), theta);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
           pix.setDisplay(m_selectDisplay);
+#endif
           pix.setState(vpMeSite::NO_SUPPRESSION);
           double convolution = pix.convolution(I, m_me);
           double contrastThreshold = fabs(convolution) * marginRatio;
@@ -512,7 +518,9 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
         double theta = computeTheta(iP);
         vpMeSite pix;
         pix.init(iP.get_i(), iP.get_j(), theta);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         pix.setDisplay(m_selectDisplay);
+#endif
         pix.setState(vpMeSite::NO_SUPPRESSION);
         // --comment: pix dot setContrastThreshold of pix1 dot getContrastThreshold() comma *m_me
         double convolution = pix.convolution(I, m_me);
@@ -555,7 +563,9 @@ unsigned int vpMeEllipse::plugHoles(const vpImage<unsigned char> &I)
         double theta = computeTheta(iP);
         vpMeSite pix;
         pix.init(iP.get_i(), iP.get_j(), theta);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         pix.setDisplay(m_selectDisplay);
+#endif
         pix.setState(vpMeSite::NO_SUPPRESSION);
         double convolution = pix.convolution(I, m_me);
         double contrastThreshold = fabs(convolution) * marginRatio;
