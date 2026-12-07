@@ -41,14 +41,17 @@
 #ifndef vpMeNurbs_HH
 #define vpMeNurbs_HH
 
+#include <visp3/core/vpImagePoint.h>
 #include <visp3/core/vpMath.h>
 #include <visp3/core/vpMatrix.h>
+#include <visp3/core/vpRect.h>
 #include <visp3/me/vpMeTracker.h>
 #include <visp3/me/vpNurbs.h>
 
 #include <iostream>
 #include <list>
 #include <math.h>
+#include <vector>
 
 BEGIN_VISP_NAMESPACE
 /*!
@@ -121,7 +124,10 @@ BEGIN_VISP_NAMESPACE
  * \endcode
  *
  * \note It is possible to display the nurbs as an overlay. For that you
- * must use the display function of the class vpMeNurbs.
+ * must use the display functions of the class vpMeNurbsDisplay. The display() and the initTracking() by user clicks
+ * member functions of vpMeNurbs are only available when ViSP is built with the display embedded in the trackers
+ * (CMake option `BUILD_EMBEDDED_DISPLAY=ON`, meaning that `VISP_BUILD_EMBEDDED_DISPLAY` macro is defined in
+ * vpConfig.h).
  *
  * \note In case of an edge which is not smooth, it can be interesting to use
  * the canny detection to find the extremities. In this case, use the method
@@ -164,6 +170,10 @@ private:
   float cannyTh1;
   //! Second canny threshold
   float cannyTh2;
+  //! Regions of interest in which the canny detection was applied during the last call to track().
+  std::vector<vpRect> m_cannyRois;
+  //! Edge points found by the canny detection during the last call to track().
+  std::vector<vpImagePoint> m_cannyEdgePoints;
 
 public:
   /*!
@@ -203,13 +213,18 @@ public:
     this->cannyTh2 = th2;
   }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
    * Initialization of the tracking. Ask the user to click left on several points
    * along the edge to track and click right at the end.
    *
    * \param I : Image in which the edge appears.
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpMeNurbsDisplay::initTracking() that is always available.
    */
   void initTracking(const vpImage<unsigned char> &I);
+#endif
 
   /*!
    * Initialization of the tracking. The Nurbs is initialized thanks to the
@@ -306,6 +321,23 @@ public:
   inline vpNurbs getNurbs() const { return nurbs; }
 
   /*!
+   * Returns the regions of interest in which the canny detection was applied during the last call to track() to
+   * seek the extremities of the edge. Empty when the canny detection is disabled or was not triggered.
+   *
+   * \sa setEnableCannyDetection(), getCannyEdgePoints(), vpMeNurbsDisplay::displayCannyDetection()
+   */
+  inline const std::vector<vpRect> &getCannyRois() const { return m_cannyRois; }
+
+  /*!
+   * Returns the edge points found by the canny detection during the last call to track() to seek the extremities
+   * of the edge. Empty when the canny detection is disabled or was not triggered.
+   *
+   * \sa setEnableCannyDetection(), getCannyRois(), vpMeNurbsDisplay::displayCannyDetection()
+   */
+  inline const std::vector<vpImagePoint> &getCannyEdgePoints() const { return m_cannyEdgePoints; }
+
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
+  /*!
    * Display edge.
    *
    * \warning To effectively display the edge a call to
@@ -314,8 +346,12 @@ public:
    * \param I : Image in which the edge appears.
    * \param color : Color of the displayed line.
    * \param thickness : Drawings thickness.
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpMeNurbsDisplay::display() that is always available.
    */
   void display(const vpImage<unsigned char> &I, const vpColor &color, unsigned int thickness = 1);
+#endif
 
 private:
   bool computeFreemanChainElement(const vpImage<unsigned char> &I, vpImagePoint &iP, unsigned int &element);
@@ -328,6 +364,7 @@ private:
 
   bool farFromImageEdge(const vpImage<unsigned char> &I, const vpImagePoint &iP);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 public:
   /*!
    * Display of a moving nurbs.
@@ -336,6 +373,9 @@ public:
    * \param n : Nurbs to display
    * \param color : Color used to display the nurbs.
    * \param thickness : Drawings thickness.
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpMeNurbsDisplay::displayNurbs() that is always available.
    */
   static void display(const vpImage<unsigned char> &I, vpNurbs &n, const vpColor &color = vpColor::green, unsigned int thickness = 1);
 
@@ -346,8 +386,12 @@ public:
    * \param n : Nurbs to display
    * \param color : Color used to display the nurbs.
    * \param thickness : Drawings thickness.
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpMeNurbsDisplay::displayNurbs() that is always available.
    */
   static void display(const vpImage<vpRGBa> &I, vpNurbs &n, const vpColor &color = vpColor::green, unsigned int thickness = 1);
+#endif
 };
 END_VISP_NAMESPACE
 #endif

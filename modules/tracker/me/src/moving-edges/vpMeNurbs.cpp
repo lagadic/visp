@@ -49,6 +49,7 @@
 #include <visp3/core/vpTrackingException.h>
 #include <visp3/me/vpMe.h>
 #include <visp3/me/vpMeNurbs.h>
+#include <visp3/me/vpMeNurbsDisplay.h>
 #include <visp3/me/vpMeSite.h>
 #include <visp3/me/vpMeTracker.h>
 #if defined(HAVE_OPENCV_IMGPROC)
@@ -185,12 +186,13 @@ bool findCenterPoint(std::list<vpImagePoint> *ip_edges_list)
 
 vpMeNurbs::vpMeNurbs()
   : nurbs(), dist(0.), nbControlPoints(20), beginPtFound(0), endPtFound(0), enableCannyDetection(false), cannyTh1(100.),
-  cannyTh2(200.)
+  cannyTh2(200.), m_cannyRois(), m_cannyEdgePoints()
 { }
 
 vpMeNurbs::vpMeNurbs(const vpMeNurbs &menurbs)
   : vpMeTracker(menurbs), nurbs(menurbs.nurbs), dist(0.), nbControlPoints(20), beginPtFound(0), endPtFound(0),
-  enableCannyDetection(false), cannyTh1(100.f), cannyTh2(200.f)
+  enableCannyDetection(false), cannyTh1(100.f), cannyTh2(200.f), m_cannyRois(menurbs.m_cannyRois),
+  m_cannyEdgePoints(menurbs.m_cannyEdgePoints)
 {
   dist = menurbs.dist;
   nbControlPoints = menurbs.nbControlPoints;
@@ -201,27 +203,16 @@ vpMeNurbs::vpMeNurbs(const vpMeNurbs &menurbs)
   cannyTh2 = menurbs.cannyTh2;
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpMeNurbs::initTracking(const vpImage<unsigned char> &I)
 {
-  std::list<vpImagePoint> ptList;
-  vpImagePoint pt;
-  vpMouseButton::vpMouseButtonType b;
-
-  while (vpDisplay::getClick(I, pt, b)) {
-    if (b == vpMouseButton::button1) {
-      // std::cout<<pt<<std::endl;
-      ptList.push_back(pt);
-      vpDisplay::displayCross(I, pt, 10, vpColor::green);
-      vpDisplay::flush(I);
-    }
-    if (b == vpMouseButton::button3)
-      break;
-  }
+  std::list<vpImagePoint> ptList = vpMeNurbsDisplay::getClickedPoints(I);
   if (ptList.size() > 3)
     initTracking(I, ptList);
   else
     throw(vpException(vpException::notInitialized, "Not enough points to initialize the Nurbs"));
 }
+#endif
 
 void vpMeNurbs::initTracking(const vpImage<unsigned char> &I, const std::list<vpImagePoint> &ptList)
 {
@@ -362,21 +353,25 @@ void vpMeNurbs::seekExtremities(const vpImage<unsigned char> &I)
       if (vpImagePoint::distance(end[0], pt) < threshold)
         break;
       if (!outOfImage(P.get_i(), P.get_j(), 5, rows, cols)) {
-        P.track(I, m_me, false);
+        trackCandidateSite(I, P, false);
 
         if (P.getState() == vpMeSite::NO_SUPPRESSION) {
           m_meList.push_front(P);
           beginPtAdded = true;
           pt_max = pt;
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
           if (vpDEBUG_ENABLE(3)) {
             vpDisplay::displayCross(I, pt, 5, vpColor::blue);
           }
+#endif
         }
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         else {
           if (vpDEBUG_ENABLE(3)) {
             vpDisplay::displayCross(I, pt, 10, vpColor::blue);
           }
         }
+#endif
       }
     }
 
@@ -401,20 +396,24 @@ void vpMeNurbs::seekExtremities(const vpImage<unsigned char> &I)
       if (vpImagePoint::distance(begin[0], pt) < threshold)
         break;
       if (!outOfImage(P.get_i(), P.get_j(), 5, rows, cols)) {
-        P.track(I, m_me, false);
+        trackCandidateSite(I, P, false);
 
         if (P.getState() == vpMeSite::NO_SUPPRESSION) {
           m_meList.push_back(P);
           endPtAdded = true;
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
           if (vpDEBUG_ENABLE(3)) {
             vpDisplay::displayCross(I, pt, 5, vpColor::blue);
           }
+#endif
         }
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         else {
           if (vpDEBUG_ENABLE(3)) {
             vpDisplay::displayCross(I, pt, 10, vpColor::blue);
           }
         }
+#endif
       }
     }
     if (!endPtAdded)
@@ -441,7 +440,10 @@ void vpMeNurbs::seekExtremitiesCanny(const vpImage<unsigned char> &I)
     vpImagePoint topLeft(begin[0].get_i() - 15, begin[0].get_j() - 15);
     vpRect rect(topLeft, 32, 32);
 
+    m_cannyRois.push_back(rect);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     vpDisplay::displayRectangle(I, rect, vpColor::green);
+#endif
 
     vpImageTools::crop(I, rect, Isub);
 
@@ -492,7 +494,10 @@ void vpMeNurbs::seekExtremitiesCanny(const vpImage<unsigned char> &I)
       do {
         computeFreemanParameters(dir, dBorder);
         border = border + dBorder;
+        m_cannyEdgePoints.push_back(border + topLeft);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         vpDisplay::displayPoint(I, border + topLeft, vpColor::orange);
+#endif
 
         ip_edges_list.push_back(border);
 
@@ -567,7 +572,10 @@ void vpMeNurbs::seekExtremitiesCanny(const vpImage<unsigned char> &I)
     vpImagePoint topLeft(end[0].get_i() - 15, end[0].get_j() - 15);
     vpRect rect(topLeft, 32, 32);
 
+    m_cannyRois.push_back(rect);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     vpDisplay::displayRectangle(I, rect, vpColor::green);
+#endif
 
     vpImageTools::crop(I, rect, Isub);
 
@@ -619,7 +627,10 @@ void vpMeNurbs::seekExtremitiesCanny(const vpImage<unsigned char> &I)
       do {
         computeFreemanParameters(dir, dBorder);
         border = border + dBorder;
+        m_cannyEdgePoints.push_back(border + topLeft);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         vpDisplay::displayPoint(I, border + topLeft, vpColor::orange);
+#endif
 
         ip_edges_list.push_back(border);
 
@@ -765,7 +776,7 @@ void vpMeNurbs::localReSample(const vpImage<unsigned char> &I)
             vpMeSite pix;
             pix.init(iP[0].get_i(), iP[0].get_j(), delta);
             pix.setDisplay(m_selectDisplay);
-            pix.track(I, m_me, false);
+            trackCandidateSite(I, pix, false);
             if (pix.getState() == vpMeSite::NO_SUPPRESSION) {
               m_meList.insert(it, pix);
               iP_1 = iP[0];
@@ -813,6 +824,10 @@ void vpMeNurbs::supressNearPoints()
 
 void vpMeNurbs::track(const vpImage<unsigned char> &I)
 {
+  resetCandidateSites();
+  m_cannyRois.clear();
+  m_cannyEdgePoints.clear();
+
   // Tracking des vpMeSites
   vpMeTracker::track(I);
 
@@ -857,10 +872,12 @@ void vpMeNurbs::track(const vpImage<unsigned char> &I)
   reSample(I);
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpMeNurbs::display(const vpImage<unsigned char> &I, const vpColor &color, unsigned int thickness)
 {
-  vpMeNurbs::display(I, nurbs, color, thickness);
+  vpMeNurbsDisplay::displayNurbs(I, nurbs, color, thickness);
 }
+#endif
 
 /*!
   Considering a pixel iP compute the next element of the Freeman chain
@@ -1076,25 +1093,15 @@ bool vpMeNurbs::farFromImageEdge(const vpImage<unsigned char> &I, const vpImageP
   return (iP.get_i() < height - 20 && iP.get_j() < width - 20 && iP.get_i() > 20 && iP.get_j() > 20);
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpMeNurbs::display(const vpImage<unsigned char> &I, vpNurbs &n, const vpColor &color, unsigned int thickness)
 {
-  double u = 0.0;
-  vpImagePoint pt;
-  while (u <= 1) {
-    pt = n.computeCurvePoint(u);
-    vpDisplay::displayCross(I, pt, 4, color, thickness);
-    u += 0.01;
-  }
+  vpMeNurbsDisplay::displayNurbs(I, n, color, thickness);
 }
 
 void vpMeNurbs::display(const vpImage<vpRGBa> &I, vpNurbs &n, const vpColor &color, unsigned int thickness)
 {
-  double u = 0.0;
-  vpImagePoint pt;
-  while (u <= 1) {
-    pt = n.computeCurvePoint(u);
-    vpDisplay::displayCross(I, pt, 4, color, thickness);
-    u += 0.01;
-  }
+  vpMeNurbsDisplay::displayNurbs(I, n, color, thickness);
 }
+#endif // VISP_BUILD_EMBEDDED_DISPLAY
 END_VISP_NAMESPACE

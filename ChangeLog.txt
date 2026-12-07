@@ -9,9 +9,9 @@ ViSP 3.7.1 (current version)
   - Contributors:
     . Fabien Spindler, Romain Lagneau, Olivier Roussel, Souriya Trinh
   - New classes
-    . vpMeTrackerDisplay, vpMeEllipseDisplay and vpMeLineDisplay in the me module that separate the display of
-      the moving-edges and of the tracked ellipse or line from the tracking done in vpMeTracker, vpMeEllipse and
-      vpMeLine
+    . vpMeTrackerDisplay, vpMeEllipseDisplay, vpMeLineDisplay and vpMeNurbsDisplay in the me module that separate
+      the display of the moving-edges and of the tracked ellipse, line or nurbs from the tracking done in
+      vpMeTracker, vpMeEllipse, vpMeLine and vpMeNurbs
   - Deprecated
     . In vpDetectorAprilTag remove support for deprecated 25h7 family
     . Remove deprecated vpDirectShowGrabber and vp1394CMUGrabber classes and examples
@@ -22,9 +22,10 @@ ViSP 3.7.1 (current version)
       filterGaussYPyramidal() low-level functions that apply a filter to a single pixel are deprecated
   - New features and improvements
     . New BUILD_EMBEDDED_DISPLAY CMake option (ON by default) that defines VISP_BUILD_EMBEDDED_DISPLAY macro in
-      vpConfig.h. When OFF, the display embedded in the moving-edges trackers is not built: vpMeEllipse and
-      vpMeLine no longer draw during sampling, initialization or tracking, and their display() and click-based
-      initTracking() functions are not available. Use rather vpMeEllipseDisplay and vpMeLineDisplay
+      vpConfig.h. When OFF, the display embedded in the moving-edges trackers is not built: vpMeEllipse,
+      vpMeLine and vpMeNurbs no longer draw during sampling, initialization or tracking, and their display() and
+      click-based initTracking() functions are not available. Use rather vpMeEllipseDisplay, vpMeLineDisplay and
+      vpMeNurbsDisplay
     . The AprilTag 3rd-party integration has been completely redesigned. It now supports three flexible usage modes:
       - System Package: Use the library installed via your package manager (e.g., apt install libapriltag-dev),
       - External Installation: Detect an existing installation built from the official repository,
