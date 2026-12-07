@@ -7,6 +7,7 @@
 
 //! [Include]
 #include "pose_helper.h"
+#include <visp3/blob/vpDot2Display.h>
 //! [Include]
 
 int main(int, char *argv[])
@@ -60,8 +61,8 @@ int main(int, char *argv[])
       vpImageIo::read(I, vpIoTools::getParent(argv[0]) + "/data/square.jpg");
       vpDisplay::display(I);
       for (unsigned int i = 0; i < dot.size(); i++) {
-        dot[i].setGraphics(true);
         dot[i].track(I);
+        vpDot2Display::display(I, dot[i], vpColor::red);
         ip[i] = dot[i].getCog();
       }
       //! [Tracking]

@@ -111,12 +111,15 @@ int main()
     me.setSampleStep(10);
 
     vpMeLine line;
-    line.setDisplay(vpMeSite::RANGE_RESULT);
     line.setMe(&me);
 
     // Initialize the tracking. Define the line to track.
     vpMeLineDisplay::initTracking(I, line);
+    // Display the search range around the moving-edges before tracking
+    vpMeLineDisplay::displayMeSitesRange(I, line);
     line.track(I);
+    vpMeLineDisplay::display(I, line, vpColor::red);
+    vpMeLineDisplay::displayMeSitesResult(I, line);
     vpDisplay::flush(I);
 
     // Sets the current position of the visual feature
@@ -154,9 +157,11 @@ int main()
       rs.acquire(I);
       vpDisplay::display(I);
 
-      // Track the line
+      // Display the search range around the moving-edges, then track the line
+      vpMeLineDisplay::displayMeSitesRange(I, line);
       line.track(I);
       vpMeLineDisplay::display(I, line, vpColor::red);
+      vpMeLineDisplay::displayMeSitesResult(I, line);
 
       // Update the current line feature
       vpFeatureBuilder::create(s_line, cam, line);

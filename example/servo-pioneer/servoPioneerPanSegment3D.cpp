@@ -35,6 +35,7 @@
 #include <visp3/core/vpConfig.h>
 
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/core/vpCameraParameters.h>
 #include <visp3/core/vpHomogeneousMatrix.h>
 #include <visp3/core/vpImage.h>
@@ -205,14 +206,14 @@ int main(int argc, char **argv)
     // The 3D segment consists in two horizontal dots
     vpDot2 dot[2];
     for (int i = 0; i < 2; i++) {
-      dot[i].setGraphics(true);
       dot[i].setComputeMoments(true);
       dot[i].setEllipsoidShapePrecision(0.);       // to track a blob without any constraint on the shape
       dot[i].setGrayLevelPrecision(0.9);           // to set the blob gray level bounds for binarisation
       dot[i].setEllipsoidBadPointsPercentage(0.5); // to be accept 50% of bad
                                                    // inner and outside points
                                                    // with bad gray level
-      dot[i].initTracking(I);
+      vpDot2Display::initTracking(I, dot[i]);
+      vpDot2Display::display(I, dot[i], vpColor::red);
       vpDisplay::flush(I);
     }
 
@@ -313,8 +314,10 @@ int main(int argc, char **argv)
           P[i].display(I, cam, vpColor::red, 3);
 
         // Does the blob tracking
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 2; i++) {
           dot[i].track(I);
+          vpDot2Display::display(I, dot[i], vpColor::red);
+        }
 
         for (int i = 0; i < 2; i++) {
           // Surface of the blob estimated from the image moment m00 and

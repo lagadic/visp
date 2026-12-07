@@ -45,6 +45,7 @@
 #if defined(VISP_HAVE_MODULE_BLOB) && defined(VISP_HAVE_DISPLAY)
 
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/core/vpImage.h>
 #include <visp3/core/vpImagePoint.h>
 #include <visp3/core/vpIoTools.h>
@@ -390,16 +391,16 @@ int main(int argc, const char **argv)
     // Dot declaration
     vpDot2 d;
 
-    d.setGraphics(true);
     if (opt_click_allowed & opt_display) {
       d.setGrayLevelPrecision(opt_grayLevelPrecision);
 
       std::cout << "Please click on a dot to initialize detection" << std::endl;
 
-      d.initTracking(I);
+      vpDot2Display::initTracking(I, d);
       if (opt_display) {
         vpImagePoint cog;
         cog = d.getCog();
+        vpDot2Display::display(I, d, vpColor::red);
         vpDisplay::displayCross(I, cog, 10, vpColor::green);
         vpDisplay::flush(I);
       }
@@ -417,7 +418,6 @@ int main(int argc, const char **argv)
     }
     else {
       //  Set dot characteristics for the auto detection
-      d.setGraphics(true);
       d.setWidth(15.0);
       d.setHeight(12.0);
       d.setArea(124);
@@ -465,6 +465,7 @@ int main(int argc, const char **argv)
 
             std::cout << "Dot " << i++ << " : " << cog.get_u() << " " << cog.get_v() << std::endl;
 
+            vpDot2Display::display(I, *it, vpColor::red);
             vpDisplay::displayCross(I, cog, 16, vpColor::blue, 3);
           }
           if (opt_click_allowed) {

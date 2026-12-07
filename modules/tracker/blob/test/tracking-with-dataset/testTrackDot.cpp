@@ -40,6 +40,7 @@
 #if (defined(VISP_HAVE_X11) || defined(VISP_HAVE_GTK) || defined(VISP_HAVE_GDI))
 
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/core/vpCameraParameters.h>
 #include <visp3/core/vpImage.h>
 #include <visp3/core/vpIoTools.h>
@@ -285,14 +286,11 @@ int main(int argc, const char **argv)
     ip.set_i(140);
     ip.set_j(140);
     dot.initTracking(I, ip);
-    if (opt_display) {
-      dot.setGraphics(true);
-    }
-    else {
-      dot.setGraphics(false);
-    }
     dot.setComputeMoments(true);
     dot.track(I);
+    if (opt_display) {
+      vpDot2Display::display(I, dot, vpColor::red);
+    }
 
     vpCameraParameters cam;
 

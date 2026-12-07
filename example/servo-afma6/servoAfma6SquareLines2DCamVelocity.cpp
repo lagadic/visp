@@ -118,11 +118,14 @@ int main()
 
     // Initialize the tracking. Define the four lines to track.
     for (unsigned int i = 0; i < nb_lines; ++i) {
-      line[i].setDisplay(vpMeSite::RANGE_RESULT);
       line[i].setMe(&me);
 
       vpMeLineDisplay::initTracking(I, line[i]);
+      // Display the search range around the moving-edges before tracking
+      vpMeLineDisplay::displayMeSitesRange(I, line[i]);
       line[i].track(I);
+      vpMeLineDisplay::display(I, line[i], vpColor::red);
+      vpMeLineDisplay::displayMeSitesResult(I, line[i]);
     }
 
     vpRobotAfma6 robot;
@@ -199,8 +202,11 @@ int main()
 
       // Track the lines and update the features
       for (unsigned int i = 0; i < nb_lines; ++i) {
+        // Display the search range around the moving-edges before tracking
+        vpMeLineDisplay::displayMeSitesRange(I, line[i]);
         line[i].track(I);
         vpMeLineDisplay::display(I, line[i], vpColor::red);
+        vpMeLineDisplay::displayMeSitesResult(I, line[i]);
 
         vpFeatureBuilder::create(s_line[i], cam, line[i]);
 

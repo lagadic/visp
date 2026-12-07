@@ -168,7 +168,9 @@ unsigned int vpMbtMeLine::seekExtremities(const vpImage<unsigned char> &I)
   vpMeSite P;
 
   P.init(static_cast<int>(id1), static_cast<int>(jd1), m_delta, 0, m_sign);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   P.setDisplay(m_selectDisplay);
+#endif
   const double marginRatio = m_me->getThresholdMarginRatio();
 
   unsigned int memory_range = m_me->getRange();

@@ -74,6 +74,7 @@
 #include <visp3/vs/vpServoDisplay.h>
 
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #define L 0.05 // to deal with a 10cm by 10cm square
 
 #ifdef ENABLE_VISP_NAMESPACE
@@ -215,7 +216,7 @@ int main()
     std::cout << "Click on the 4 dots clockwise starting from upper/left dot..." << std::endl;
 
     for (int i = 0; i < 4; ++i) {
-      dot[i].initTracking(I);
+      vpDot2Display::initTracking(I, dot[i]);
       cog = dot[i].getCog();
       vpDisplay::displayCross(I, cog, 10, vpColor::blue);
       vpDisplay::flush(I);

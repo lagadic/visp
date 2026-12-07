@@ -4,6 +4,7 @@
 #include <visp3/ar/vpAROgre.h>
 #endif
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/robot/vpSimulatorCamera.h>
 #include <visp3/vision/vpPose.h>
@@ -144,9 +145,8 @@ int main()
 
     for (unsigned int i = 0; i < 4; i++) {
       // Compute the desired feature at the desired position
-      dot[i].setGraphics(true);
-      dot[i].setGraphicsThickness(thickness);
-      dot[i].initTracking(I);
+      vpDot2Display::initTracking(I, dot[i]);
+      vpDot2Display::display(I, dot[i], vpColor::red, thickness);
       vpDisplay::flush(I);
       vpFeatureBuilder::create(pd[i], cam, dot[i].getCog());
     }
@@ -169,8 +169,8 @@ int main()
       // vpFeatureBuilder::create(pd[i], point[i]);
 
       // Compute the current feature at the initial position
-      dot[i].setGraphics(true);
-      dot[i].initTracking(I);
+      vpDot2Display::initTracking(I, dot[i]);
+      vpDot2Display::display(I, dot[i], vpColor::red, thickness);
       vpDisplay::flush(I);
       vpFeatureBuilder::create(p[i], cam, dot[i].getCog());
     }
@@ -203,6 +203,7 @@ int main()
 
       for (unsigned int i = 0; i < 4; i++) {
         dot[i].track(I);
+        vpDot2Display::display(I, dot[i], vpColor::red, thickness);
         vpFeatureBuilder::create(p[i], cam, dot[i].getCog());
       }
 

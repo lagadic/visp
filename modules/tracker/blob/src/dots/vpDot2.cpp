@@ -48,6 +48,7 @@
 #include <limits> // numeric_limits
 #include <math.h>
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 
 BEGIN_VISP_NAMESPACE
 
@@ -216,18 +217,12 @@ vpDot2 &vpDot2::operator=(const vpDot2 &twinDot)
   \param color : The color used for the display.
   \param t : Thickness of the displayed cross located at the dot cog.
 */
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpDot2::display(const vpImage<unsigned char> &I, vpColor color, unsigned int t) const
 {
-  const unsigned int val_3 = 3;
-  const unsigned int val_8 = 8;
-  vpDisplay::displayCross(I, m_cog, (val_3 * t) + val_8, color, t);
-  std::list<vpImagePoint>::const_iterator it;
-
-  std::list<vpImagePoint>::const_iterator ip_edges_list_end = m_ip_edges_list.end();
-  for (it = m_ip_edges_list.begin(); it != ip_edges_list_end; ++it) {
-    vpDisplay::displayPoint(I, *it, color);
-  }
+  vpDot2Display::display(I, m_cog, m_ip_edges_list, color, t);
 }
+#endif
 
 /*!
 
@@ -260,37 +255,12 @@ void vpDot2::display(const vpImage<unsigned char> &I, vpColor color, unsigned in
   \sa track()
 
 */
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpDot2::initTracking(const vpImage<unsigned char> &I, unsigned int size)
 {
-  while (vpDisplay::getClick(I, m_cog) != true) {
-    // block empty waiting user interaction
-  }
-
-  unsigned int i = static_cast<unsigned int>(m_cog.get_i());
-  unsigned int j = static_cast<unsigned int>(m_cog.get_j());
-  const unsigned int val_max = 255;
-
-  double Ip = pow(static_cast<double>(I[i][j]) / val_max, 1 / m_gamma);
-
-  if ((Ip - (1 - m_grayLevelPrecision)) < 0) {
-    m_gray_level_min = 0;
-  }
-  else {
-    m_gray_level_min = static_cast<unsigned int>(val_max * pow(Ip - (1 - m_grayLevelPrecision), m_gamma));
-    if (m_gray_level_min > val_max) {
-      m_gray_level_min = val_max;
-    }
-  }
-  m_gray_level_max = static_cast<unsigned int>(val_max * pow(Ip + (1 - m_grayLevelPrecision), m_gamma));
-  if (m_gray_level_max > val_max) {
-    m_gray_level_max = val_max;
-  }
-
-  setWidth(size);
-  setHeight(size);
-
-  track(I);
+  initTracking(I, vpDot2Display::getClickedPoint(I), size);
 }
+#endif
 
 /*!
 
@@ -555,12 +525,14 @@ void vpDot2::track(const vpImage<unsigned char> &I, bool canMakeTheWindowGrow)
     m_gray_level_max = val_max;
   }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   if (m_graphics) {
     // display a red cross at the center of gravity's location in the image.
     const unsigned int val_3 = 3;
     const unsigned int val_8 = 8;
     vpDisplay::displayCross(I, m_cog, (val_3 * m_thickness) + val_8, vpColor::red, m_thickness);
   }
+#endif
 }
 
 /*!
@@ -1096,6 +1068,7 @@ bool vpDot2::isValid(const vpImage<unsigned char> &I, const vpDot2 &wantedDot)
 #endif
         ++nb_bad_points;
       }
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
       if (m_graphics) {
         for (unsigned int t = 0; t < m_thickness; ++t) {
           ip.set_u(u + t);
@@ -1103,7 +1076,8 @@ bool vpDot2::isValid(const vpImage<unsigned char> &I, const vpDot2 &wantedDot)
           vpDisplay::displayPoint(I, ip, vpColor::green);
         }
       }
-#ifdef DEBUG
+#endif
+#if defined(DEBUG) && defined(VISP_BUILD_EMBEDDED_DISPLAY)
       vpDisplay::displayPoint(I, ip, vpColor::green);
       vpDisplay::flush(I);
 #endif
@@ -1124,7 +1098,7 @@ bool vpDot2::isValid(const vpImage<unsigned char> &I, const vpDot2 &wantedDot)
     for (double theta = 0.; theta < (val_2 * M_PI); theta += step_angle) {
       u = static_cast<unsigned int>(cog_u + (outCoef * ((a1 * cos(alpha) * cos(theta)) - (a2 * sin(alpha) * sin(theta)))));
       v = static_cast<unsigned int>(cog_v + (outCoef * ((a1 * sin(alpha) * cos(theta)) + (a2 * cos(alpha) * sin(theta)))));
-#ifdef DEBUG
+#if defined(DEBUG) && defined(VISP_BUILD_EMBEDDED_DISPLAY)
       // vpDisplay::displayRectangle(I, area, vpColor::yellow);
       vpDisplay::displayCross(I, static_cast<int>(v), static_cast<int>(u), 7, vpColor::purple);
       vpDisplay::flush(I);
@@ -1145,6 +1119,7 @@ bool vpDot2::isValid(const vpImage<unsigned char> &I, const vpDot2 &wantedDot)
 #endif
           ++nb_bad_points;
         }
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         if (m_graphics) {
           for (unsigned int t = 0; t < m_thickness; ++t) {
             ip.set_u(u + t);
@@ -1153,6 +1128,7 @@ bool vpDot2::isValid(const vpImage<unsigned char> &I, const vpDot2 &wantedDot)
             vpDisplay::displayPoint(I, ip, vpColor::green);
           }
         }
+#endif
       }
     }
   }
@@ -1339,6 +1315,7 @@ bool vpDot2::computeParameters(const vpImage<unsigned char> &I, const double &v_
   // while we didn't come back to the first point, follow the border
   do {
     // if it was asked, show the border
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     if (m_graphics) {
       for (int t = 0; t < static_cast<int>(m_thickness); ++t) {
         ip.set_u(border_u + t);
@@ -1347,7 +1324,8 @@ bool vpDot2::computeParameters(const vpImage<unsigned char> &I, const double &v_
         vpDisplay::displayPoint(I, ip, vpColor::red);
       }
     }
-#ifdef DEBUG
+#endif
+#if defined(DEBUG) && defined(VISP_BUILD_EMBEDDED_DISPLAY)
     vpDisplay::displayPoint(I, border_v, border_u, vpColor::red);
     vpDisplay::flush(I);
 #endif
@@ -1404,7 +1382,7 @@ bool vpDot2::computeParameters(const vpImage<unsigned char> &I, const double &v_
             (firstDir != dir)) &&
            isInArea(static_cast<unsigned int>(border_u), static_cast<unsigned int>(border_v)));
 
-#ifdef VP_DEBUG
+#if defined(VP_DEBUG) && defined(VISP_BUILD_EMBEDDED_DISPLAY)
 #if VP_DEBUG_MODE == 3
   vpDisplay::flush(I);
 #endif
@@ -1480,7 +1458,7 @@ bool vpDot2::findFirstBorder(const vpImage<unsigned char> &I, const unsigned int
     if ((getWidth() > 0) && ((border_u - u) > ((getWidth() / getMaxSizeSearchDistPrecision()) + epsilon))) {
       return false;
     }
-#ifdef DEBUG
+#if defined(DEBUG) && defined(VISP_BUILD_EMBEDDED_DISPLAY)
     vpDisplay::displayPoint(I, static_cast<int>(border_v), static_cast<int>(border_u) + 1, vpColor::green);
     vpDisplay::flush(I);
 #endif
@@ -1669,6 +1647,7 @@ void vpDot2::computeMeanGrayLevel(const vpImage<unsigned char> &I)
   }
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Define a number of dots from a file.
   If the file does not exist, define it by clicking an image, the dots are
@@ -1686,94 +1665,16 @@ void vpDot2::computeMeanGrayLevel(const vpImage<unsigned char> &I)
   simply loads the coordinates (default true)
 
   \return an nx2 matrix with the coordinates of the dots
+
+  \sa vpDot2Display::defineDots()
 */
 vpMatrix vpDot2::defineDots(vpDot2 dot[], const unsigned int &n, const std::string &dotFile, vpImage<unsigned char> &I,
                             vpColor col, bool trackDot)
 {
-  vpMatrix Cogs(n, 2);
-  vpImagePoint cog;
-  unsigned int i;
-  bool fromFile = vpIoTools::checkFilename(dotFile.c_str());
-  if (fromFile) {
-    vpMatrix::loadMatrix(dotFile, Cogs);
-    std::cout << Cogs.getRows() << " dots loaded from file " << dotFile << std::endl;
-  }
-
-  // test number of cogs in file
-  if (Cogs.getRows() < n) {
-    std::cout << "Dot file has a wrong number of dots : redefining them" << std::endl;
-    fromFile = false;
-  }
-
-  // read from file and tracks the dots
-  if (fromFile) {
-    try {
-      const unsigned int cross_size = 10;
-      for (i = 0; i < n; ++i) {
-        cog.set_uv(Cogs[i][0], Cogs[i][1]);
-        dot[i].setGraphics(true);
-        dot[i].setCog(cog);
-        if (trackDot) {
-          dot[i].initTracking(I, cog);
-          dot[i].track(I);
-          vpDisplay::displayCross(I, cog, cross_size, col);
-        }
-      }
-    }
-    catch (...) {
-      std::cout << "Cannot track dots from file" << std::endl;
-      fromFile = false;
-    }
-    vpDisplay::flush(I);
-
-    // check that dots are far away ones from the other
-    i = 0;
-    while ((i < n) && fromFile) {
-      double d = sqrt(vpMath::sqr(dot[i].getHeight()) + vpMath::sqr(dot[i].getWidth()));
-      unsigned int j = 0;
-      while ((j < n) && fromFile) {
-        if (j != i) {
-          if (dot[i].getDistance(dot[j]) < d) {
-            fromFile = false;
-            std::cout << "Dots from file seem incoherent" << std::endl;
-          }
-        }
-        ++j;
-      }
-      ++i;
-    }
-  }
-
-  if (!fromFile) {
-    vpDisplay::display(I);
-    vpDisplay::flush(I);
-
-    std::cout << "Click on the " << n << " dots clockwise starting from upper/left dot..." << std::endl;
-    const unsigned int cross_size = 10;
-    for (i = 0; i < n; ++i) {
-      if (trackDot) {
-        dot[i].setGraphics(true);
-        dot[i].initTracking(I);
-        cog = dot[i].getCog();
-      }
-      else {
-        vpDisplay::getClick(I, cog);
-        dot[i].setCog(cog);
-      }
-      Cogs[i][0] = cog.get_u();
-      Cogs[i][1] = cog.get_v();
-      vpDisplay::displayCross(I, cog, cross_size, col);
-      vpDisplay::flush(I);
-    }
-  }
-
-  if ((!fromFile) && (dotFile != "")) {
-    vpMatrix::saveMatrix(dotFile, Cogs);
-    std::cout << Cogs.getRows() << " dots written to file " << dotFile << std::endl;
-  }
+  vpMatrix Cogs = vpDot2Display::defineDots(dot, n, dotFile, I, col, trackDot);
 
   // back to non graphic mode
-  for (i = 0; i < n; ++i) {
+  for (unsigned int i = 0; i < n; ++i) {
     dot[i].setGraphics(false);
   }
 
@@ -1784,103 +1685,52 @@ vpMatrix vpDot2::defineDots(vpDot2 dot[], const unsigned int &n, const std::stri
   Tracks a number of dots in an image and displays their trajectories
 
   \param dot : dot2 array
-
   \param n : number of dots, array dimension
-
   \param I : image
-
   \param cogs : vector of vpImagePoint that will be updated with the new
   dots, will be displayed in green
-
   \param cogStar (optional) : array of
   vpImagePoint indicating the desired position (default nullptr), will be
   displayed in red
+
+  \sa vpDot2Display::trackAndDisplay()
 */
 void vpDot2::trackAndDisplay(vpDot2 dot[], const unsigned int &n, vpImage<unsigned char> &I,
                              std::vector<vpImagePoint> &cogs, vpImagePoint *cogStar)
 {
-  // tracking
-  for (unsigned int i = 0; i < n; ++i) {
-    dot[i].track(I);
-    cogs.push_back(dot[i].getCog());
-  }
-  // trajectories
-  unsigned int cogs_size = static_cast<unsigned int>(cogs.size());
-  for (unsigned int i = n; i < cogs_size; ++i) {
-    const unsigned int circle_size = 4;
-    vpDisplay::displayCircle(I, cogs[i], circle_size, vpColor::green, true);
-  }
-  // initial position
-  for (unsigned int i = 0; i < n; ++i) {
-    const unsigned int circle_size = 4;
-    vpDisplay::displayCircle(I, cogs[i], circle_size, vpColor::blue, true);
-  }
-  // if exists, desired position
-  if (cogStar != nullptr) {
-    const unsigned int circle_size = 10;
-    for (unsigned int i = 0; i < n; ++i) {
-      vpDisplay::displayDotLine(I, cogStar[i], dot[i].getCog(), vpColor::red);
-      vpDisplay::displayCircle(I, cogStar[i], circle_size, vpColor::red, true);
-    }
-  }
-  vpDisplay::flush(I);
+  vpDot2Display::trackAndDisplay(dot, n, I, cogs, cogStar);
 }
 
 /*!
-
   Display the dot center of gravity and its list of edges.
 
   \param I : The image used as background.
-
   \param cog : The center of gravity.
-
   \param edges_list : The list of edges;
-
   \param color : Color used to display the dot.
-
   \param thickness : Thickness of the dot.
 */
 void vpDot2::display(const vpImage<unsigned char> &I, const vpImagePoint &cog,
                      const std::list<vpImagePoint> &edges_list, vpColor color, unsigned int thickness)
 {
-  const unsigned int val_3 = 3;
-  const unsigned int val_8 = 8;
-
-  vpDisplay::displayCross(I, cog, (val_3 * thickness) + val_8, color, thickness);
-  std::list<vpImagePoint>::const_iterator it;
-
-  std::list<vpImagePoint>::const_iterator edges_list_end = edges_list.end();
-  for (it = edges_list.begin(); it != edges_list_end; ++it) {
-    vpDisplay::displayPoint(I, *it, color);
-  }
+  vpDot2Display::display(I, cog, edges_list, color, thickness);
 }
 
 /*!
-
   Display the dot center of gravity and its list of edges.
 
   \param I : The image used as background.
-
   \param cog : The center of gravity.
-
   \param edges_list : The list of edges;
-
   \param color : Color used to display the dot.
-
   \param thickness : Thickness of the dot.
 */
 void vpDot2::display(const vpImage<vpRGBa> &I, const vpImagePoint &cog, const std::list<vpImagePoint> &edges_list,
                      vpColor color, unsigned int thickness)
 {
-  const unsigned int val_3 = 3;
-  const unsigned int val_8 = 8;
-  vpDisplay::displayCross(I, cog, (val_3 * thickness) + val_8, color, thickness);
-  std::list<vpImagePoint>::const_iterator it;
-  std::list<vpImagePoint>::const_iterator edges_list_end = edges_list.end();
-  for (it = edges_list.begin(); it != edges_list_end; ++it) {
-    vpDisplay::displayPoint(I, *it, color);
-  }
+  vpDot2Display::display(I, cog, edges_list, color, thickness);
 }
+#endif // VISP_BUILD_EMBEDDED_DISPLAY
 
 /*!
   Writes the dot center of gravity coordinates in the frame (i,j) (For more

@@ -53,6 +53,7 @@
 #include <visp3/io/vpImageIo.h>
 #include <visp3/sensor/vpRealSense2.h>
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDotDisplay.h>
 #include <visp3/robot/vpRobotAfma6.h>
 #include <visp3/vision/vpPose.h>
 #include <visp3/visual_features/vpFeatureBuilder.h>
@@ -119,11 +120,10 @@ int main()
     vpImagePoint cog;
 
     for (unsigned int i = 0; i < nbPoint; ++i) {
-      dot[i].initTracking(I);
-      dot[i].setGraphics(true);
+      vpDotDisplay::initTracking(I, dot[i]);
       dot[i].track(I);
+      vpDotDisplay::display(I, dot[i], vpColor::red);
       vpDisplay::flush(I);
-      dot[i].setGraphics(false);
     }
 
     // Compute the pose 3D model

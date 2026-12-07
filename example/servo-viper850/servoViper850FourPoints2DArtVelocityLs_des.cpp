@@ -54,6 +54,7 @@
 #if (defined(VISP_HAVE_VIPER850) && defined(VISP_HAVE_DC1394))
 
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDotDisplay.h>
 #include <visp3/core/vpDisplay.h>
 #include <visp3/core/vpHomogeneousMatrix.h>
 #include <visp3/core/vpImage.h>
@@ -165,8 +166,8 @@ int main()
     std::cout << "Click on the 4 dots clockwise starting from upper/left dot..." << std::endl;
 
     for (i = 0; i < 4; i++) {
-      dot[i].setGraphics(true);
-      dot[i].initTracking(I);
+      vpDotDisplay::initTracking(I, dot[i]);
+      vpDotDisplay::display(I, dot[i], vpColor::red);
       cog = dot[i].getCog();
       vpDisplay::displayCross(I, cog, 10, vpColor::blue);
       vpDisplay::flush(I);
@@ -237,6 +238,7 @@ int main()
         for (i = 0; i < 4; i++) {
           // Achieve the tracking of the dot in the image
           dot[i].track(I);
+          vpDotDisplay::display(I, dot[i], vpColor::red);
           // Display a green cross at the center of gravity position in the
           // image
           cog = dot[i].getCog();
