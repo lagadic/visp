@@ -74,6 +74,7 @@
 #include <visp3/core/vpIoTools.h>
 #include <visp3/core/vpXmlParserCamera.h>
 #include <visp3/detection/vpDetectorAprilTag.h>
+#include <visp3/detection/vpDetectorAprilTagDisplay.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/gui/vpPlot.h>
 #include <visp3/io/vpImageIo.h>
@@ -361,7 +362,6 @@ int main(int argc, char **argv)
 #endif
   vpDetectorAprilTag detector(tagFamily);
   detector.setAprilTagPoseEstimationMethod(pose_estimation_method);
-  detector.setDisplayTag(display_tag);
   detector.setAprilTagQuadDecimate(opt_quad_decimate);
   detector.setZAlignedWithCameraAxis(opt_tag_z_aligned);
 
@@ -376,6 +376,9 @@ int main(int argc, char **argv)
       std::vector<vpHomogeneousMatrix> c_M_o_vec;
       // To learn the desired visual features (x*, y*, Z*) we will use the tag pose to estimate Z*
       bool ret = detector.detect(I, opt_tag_size, cam, c_M_o_vec);
+      if (display_tag) {
+        vpDetectorAprilTagDisplay::displayTags(I, detector.getTagsCorners(), vpColor::none, 2);
+      }
 
       vpDisplay::displayText(I, 20, 20, "Move the robot to the desired tag pose...", vpColor::red);
       vpDisplay::displayText(I, 40, 20, "Left click to learn desired features, right click to quit", vpColor::red);
@@ -558,6 +561,9 @@ int main(int argc, char **argv)
       vpDisplay::display(I);
 
       bool ret = detector.detect(I); // There is no need to get the tag pose
+      if (display_tag) {
+        vpDetectorAprilTagDisplay::displayTags(I, detector.getTagsCorners(), vpColor::none, 2);
+      }
 
       {
         std::stringstream ss;

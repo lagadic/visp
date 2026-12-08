@@ -58,6 +58,7 @@
 #include <visp3/core/vpCameraParameters.h>
 #include <visp3/core/vpConfig.h>
 #include <visp3/detection/vpDetectorAprilTag.h>
+#include <visp3/detection/vpDetectorAprilTagDisplay.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/gui/vpPlot.h>
 #include <visp3/io/vpImageIo.h>
@@ -205,7 +206,6 @@ int main(int argc, char **argv)
 #else
     detector.setAprilTagPoseEstimationMethod(vpDetectorAprilTag::BEST_RESIDUAL_VIRTUAL_VS;
 #endif
-    detector.setDisplayTag(true);
     detector.setAprilTagQuadDecimate(2);
 
     // Create visual features
@@ -242,6 +242,7 @@ int main(int argc, char **argv)
       vpDisplay::display(I);
 
       detector.detect(I, opt_tag_size, cam, cMo_vec);
+      vpDetectorAprilTagDisplay::displayTags(I, detector.getTagsCorners(), vpColor::none, 2);
 
       std::stringstream ss;
       ss << "Left click to " << (send_velocities ? "stop the robot" : "servo the robot") << ", right click to quit.";

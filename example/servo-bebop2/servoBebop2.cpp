@@ -46,6 +46,7 @@
 #include <visp3/core/vpTime.h>
 #include <visp3/core/vpXmlParserCamera.h>
 #include <visp3/detection/vpDetectorAprilTag.h>
+#include <visp3/detection/vpDetectorAprilTagDisplay.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/gui/vpPlot.h>
 #include <visp3/robot/vpRobotBebop2.h>
@@ -245,7 +246,6 @@ int main(int argc, char **argv)
       vpDetectorAprilTag detector(tagFamily); // The detector used to detect Apritags
       detector.setAprilTagQuadDecimate(4.0);
       detector.setAprilTagNbThreads(4);
-      detector.setDisplayTag(true);
 
       vpCameraParameters cam;
 
@@ -407,6 +407,7 @@ int main(int argc, char **argv)
 
         std::vector<vpHomogeneousMatrix> cMo_vec;
         detector.detect(I, tagSize, cam, cMo_vec); // Detect AprilTags in current image
+        vpDetectorAprilTagDisplay::displayTags(I, detector.getTagsCorners(), vpColor::none, 2);
         double t = vpTime::measureTimeMs() - startTime;
 
         {

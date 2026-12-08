@@ -63,6 +63,7 @@
 
 #include <visp3/core/vpCameraParameters.h>
 #include <visp3/detection/vpDetectorAprilTag.h>
+#include <visp3/detection/vpDetectorAprilTagDisplay.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/gui/vpPlot.h>
 #include <visp3/io/vpImageIo.h>
@@ -229,7 +230,6 @@ int main(int argc, char **argv)
 #endif
     vpDetectorAprilTag detector(tagFamily);
     detector.setAprilTagPoseEstimationMethod(pose_estimation_method);
-    detector.setDisplayTag(display_tag);
     detector.setAprilTagQuadDecimate(opt_quad_decimate);
 
     // Servo
@@ -311,6 +311,9 @@ int main(int argc, char **argv)
 
       std::vector<vpHomogeneousMatrix> cMo_vec;
       detector.detect(I, opt_tagSize, cam, cMo_vec);
+      if (display_tag) {
+        vpDetectorAprilTagDisplay::displayTags(I, detector.getTagsCorners(), vpColor::none, 2);
+      }
 
       {
         std::stringstream ss;

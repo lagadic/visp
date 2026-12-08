@@ -14,6 +14,8 @@ ViSP 3.7.1 (current version)
       vpMeTracker, vpMeEllipse, vpMeLine and vpMeNurbs
     . vpDotDisplay and vpDot2Display in the blob module that separate the display and the click-based initialization
       of a blob from the tracking done in vpDot and vpDot2
+    . vpDetectorAprilTagDisplay in the detection module that separates the display of the tags and of their frames
+      from the detection done in vpDetectorAprilTag
   - Deprecated
     . In vpDetectorAprilTag remove support for deprecated 25h7 family
     . Remove deprecated vpDirectShowGrabber and vp1394CMUGrabber classes and examples
@@ -31,7 +33,9 @@ ViSP 3.7.1 (current version)
       vpMeTrackerDisplay::displayMeSitesRange() / displayMeSitesResult(). The same applies to the blob trackers: vpDot and vpDot2 no longer draw during the
       tracking, and their setGraphics(), display(), click-based initTracking(),
       vpDot2::defineDots() and vpDot2::trackAndDisplay() functions are not available. Use rather vpDotDisplay
-      and vpDot2Display
+      and vpDot2Display. It also applies to vpDetectorAprilTag that no longer draws the tags during the detection,
+      and whose setDisplayTag(), displayTags() and displayFrames() functions are not available. Use rather
+      vpDetectorAprilTagDisplay
     . The AprilTag 3rd-party integration has been completely redesigned. It now supports three flexible usage modes:
       - System Package: Use the library installed via your package manager (e.g., apt install libapriltag-dev),
       - External Installation: Detect an existing installation built from the official repository,
