@@ -141,6 +141,7 @@ void vpSimulatorViper850::init()
       std::cout << "Cannot get VISP_ROBOT_ARMS_DIR environment variable" << std::endl;
     }
   }
+  nDof = njoint;
 
   this->init(vpViper850::defaultTool);
   toolCustom = false;
