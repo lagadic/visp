@@ -47,6 +47,7 @@
 #include <iostream>
 #include <list>
 #include <math.h>
+#include <vector>
 
 BEGIN_VISP_NAMESPACE
 
@@ -153,6 +154,13 @@ public:
   inline vpMe *getMe() { return m_me; }
 
   /*!
+   * Return the moving edges initialisation parameters.
+   *
+   * \return Moving Edges.
+   */
+  inline const vpMe *getMe() const { return m_me; }
+
+  /*!
    * Return the list of moving edges
    *
    * \return List of Moving Edges.
@@ -172,6 +180,48 @@ public:
    * \return Number of good points.
    */
   inline int getNbPoints() const { return m_nGoodElement; }
+
+  /*!
+   * During the last call to track(), some trackers (vpMeEllipse, vpMeLine) try to add new moving-edges sites to fill
+   * the holes or to extend the extremities of the moving-edges list. These candidate sites are searched along a
+   * shorter range given by getCandidateSitesRange(). Only the candidates that found a correspondent are added to
+   * the list of moving-edges.
+   *
+   * This function returns the candidate sites before their tracking, which is useful to display their search range.
+   *
+   * \sa getCandidateSitesResults(), getCandidateSitesRange(), vpMeTrackerDisplay::displayCandidateSites()
+   */
+  inline const std::vector<vpMeSite> &getCandidateSitesQueries() const { return m_candidateSitesQueries; }
+
+  /*!
+   * Returns the candidate sites considered during the last call to track(), after their tracking.
+   * Each element corresponds to the one with the same index in getCandidateSitesQueries(). Its state indicates if a
+   * correspondent was found (vpMeSite::NO_SUPPRESSION) or not.
+   *
+   * \sa getCandidateSitesQueries(), getCandidateSitesRange(), vpMeTrackerDisplay::displayCandidateSites()
+   */
+  inline const std::vector<vpMeSite> &getCandidateSitesResults() const { return m_candidateSitesResults; }
+
+  /*!
+   * Returns the range used to search the correspondent of the candidate sites during the last call to track().
+   *
+   * \sa getCandidateSitesQueries(), getCandidateSitesResults()
+   */
+  inline unsigned int getCandidateSitesRange() const { return m_candidateSitesRange; }
+
+  /*!
+   * Returns the moving-edges sites as they were just after their tracking during the last call to
+   * vpMeTracker::track(), before any processing done by the inherited classes.
+   *
+   * Contrary to getMeList(), this list contains also the sites for which no correspondent was found
+   * (state vpMeSite::CONTRAST or vpMeSite::THRESHOLD) or that are outside the mask
+   * (state vpMeSite::OUTSIDE_ROI_MASK), since the inherited classes like vpMeLine or vpMeEllipse remove them
+   * from the moving-edges list during the estimation of the geometric primitive. Only the sites that were tracked,
+   * meaning that were in state vpMeSite::NO_SUPPRESSION before tracking, are considered.
+   *
+   * \sa vpMeTrackerDisplay::displayMeSitesResult()
+   */
+  inline const std::vector<vpMeSite> &getTrackedSites() const { return m_trackedSites; }
 
   /*!
    * Initialize the tracker.
@@ -227,11 +277,17 @@ public:
    */
   virtual void sample(const vpImage<unsigned char> &image, bool doNotTrack = false) = 0;
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
-   * Set type of moving-edges display.
+   * Set type of moving-edges display done during the tracking.
    * @param select : Display type selector.
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpMeTrackerDisplay::displayMeSitesRange() before the tracking and
+   * vpMeTrackerDisplay::displayMeSitesResult() after the tracking, that are always available.
    */
   void setDisplay(vpMeSite::vpMeSiteDisplayType select) { m_selectDisplay = select; }
+#endif
 
   /*!
    * Set the mask.
@@ -314,6 +370,37 @@ protected:
   const vpImage<bool> *m_maskCandidates;
   //! Moving-edges display type
   vpMeSite::vpMeSiteDisplayType m_selectDisplay;
+  //! Candidate sites considered to fill the holes or extend the moving-edges list, before their tracking.
+  std::vector<vpMeSite> m_candidateSitesQueries;
+  //! Candidate sites considered to fill the holes or extend the moving-edges list, after their tracking.
+  std::vector<vpMeSite> m_candidateSitesResults;
+  //! Range used to track the candidate sites.
+  unsigned int m_candidateSitesRange;
+  //! Moving-edges sites just after their tracking in vpMeTracker::track().
+  std::vector<vpMeSite> m_trackedSites;
+  //@}
+
+  /** @name Protected Member Functions Inherited from vpMeTracker */
+  //@{
+  /*!
+   * Clear the candidate sites memorized during the previous call to track().
+   * To call at the beginning of the track() function of the inherited classes.
+   *
+   * \sa trackCandidateSite()
+   */
+  void resetCandidateSites();
+
+  /*!
+   * Track a candidate site that could be added to the moving-edges list, using the current range of the
+   * moving-edges parameters, and memorize the site before and after its tracking for display purpose.
+   *
+   * \param[in] I : Image in which the site is tracked.
+   * \param[inout] site : The candidate site to track.
+   * \param[in] test_contrast : See vpMeSite::track().
+   *
+   * \sa getCandidateSitesQueries(), getCandidateSitesResults(), getCandidateSitesRange()
+   */
+  void trackCandidateSite(const vpImage<unsigned char> &I, vpMeSite &site, bool test_contrast);
   //@}
 
 };

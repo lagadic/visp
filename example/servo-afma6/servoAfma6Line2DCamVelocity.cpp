@@ -55,6 +55,7 @@
 #include <visp3/robot/vpRobotAfma6.h>
 #include <visp3/sensor/vpRealSense2.h>
 #include <visp3/me/vpMeLine.h>
+#include <visp3/me/vpMeLineDisplay.h>
 #include <visp3/visual_features/vpFeatureBuilder.h>
 #include <visp3/visual_features/vpFeatureLine.h>
 #include <visp3/vs/vpServo.h>
@@ -110,12 +111,15 @@ int main()
     me.setSampleStep(10);
 
     vpMeLine line;
-    line.setDisplay(vpMeSite::RANGE_RESULT);
     line.setMe(&me);
 
     // Initialize the tracking. Define the line to track.
-    line.initTracking(I);
+    vpMeLineDisplay::initTracking(I, line);
+    // Display the search range around the moving-edges before tracking
+    vpMeLineDisplay::displayMeSitesRange(I, line);
     line.track(I);
+    vpMeLineDisplay::display(I, line, vpColor::red);
+    vpMeLineDisplay::displayMeSitesResult(I, line);
     vpDisplay::flush(I);
 
     // Sets the current position of the visual feature
@@ -153,9 +157,11 @@ int main()
       rs.acquire(I);
       vpDisplay::display(I);
 
-      // Track the line
+      // Display the search range around the moving-edges, then track the line
+      vpMeLineDisplay::displayMeSitesRange(I, line);
       line.track(I);
-      line.display(I, vpColor::red);
+      vpMeLineDisplay::display(I, line, vpColor::red);
+      vpMeLineDisplay::displayMeSitesResult(I, line);
 
       // Update the current line feature
       vpFeatureBuilder::create(s_line, cam, line);

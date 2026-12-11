@@ -53,6 +53,7 @@
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/sensor/vpRealSense2.h>
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDotDisplay.h>
 #include <visp3/robot/vpRobotAfma6.h>
 #include <visp3/visual_features/vpFeatureBuilder.h>
 #include <visp3/visual_features/vpFeaturePoint.h>
@@ -124,10 +125,10 @@ int main()
     std::cout << "-------------------------------------------------------" << std::endl;
 
     vpDot dot;
-    dot.setGraphics(true);
 
     std::cout << "Click on a dot..." << std::endl;
-    dot.initTracking(I);
+    vpDotDisplay::initTracking(I, dot);
+    vpDotDisplay::display(I, dot, vpColor::red);
 
     // Get the dot cog
     vpImagePoint cog = dot.getCog();
@@ -190,6 +191,7 @@ int main()
 
       // Achieve the tracking of the dot in the image
       dot.track(I);
+      vpDotDisplay::display(I, dot, vpColor::red);
 
       // Update the point feature from the dot location
       vpFeatureBuilder::create(s, cam, dot);

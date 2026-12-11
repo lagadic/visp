@@ -67,6 +67,7 @@
 #include <visp3/io/vpParseArgv.h>
 #include <visp3/io/vpVideoReader.h>
 #include <visp3/me/vpMeNurbs.h>
+#include <visp3/me/vpMeNurbsDisplay.h>
 
 // List of allowed command line options
 #define GETOPTARGS "cdi:h"
@@ -288,13 +289,12 @@ int main(int argc, const char **argv)
     me.setThreshold(20);
 
     nurbs.setMe(&me);
-    nurbs.setDisplay(vpMeSite::RANGE_RESULT);
     nurbs.setNbControlPoints(14);
 
-    if (opt_click_allowed) {
+    if (opt_display && opt_click_allowed) {
       std::cout << "Click on points along the edge with the left button." << std::endl;
       std::cout << "Then click on the right button to continue." << std::endl;
-      nurbs.initTracking(I);
+      vpMeNurbsDisplay::initTracking(I, nurbs);
     }
     else {
       // Create a list of points to automate the test
@@ -308,10 +308,17 @@ int main(int argc, const char **argv)
       nurbs.initTracking(I, list);
     }
     if (opt_display) {
-      nurbs.display(I, vpColor::green);
+      vpMeNurbsDisplay::display(I, nurbs, vpColor::green);
+      // Display the search range around the moving-edges before tracking
+      vpMeNurbsDisplay::displayMeSitesRange(I, nurbs);
     }
 
     nurbs.track(I);
+    if (opt_display) {
+      vpMeNurbsDisplay::displayMeSitesResult(I, nurbs);
+      vpMeNurbsDisplay::displayCandidateSites(I, nurbs);
+      vpDisplay::flush(I);
+    }
     if (opt_display && opt_click_allowed) {
       std::cout << "A click to continue..." << std::endl;
       vpDisplay::getClick(I);
@@ -326,11 +333,18 @@ int main(int argc, const char **argv)
         vpDisplay::display(I);
       }
 
+      if (opt_display) {
+        // Display the search range around the moving-edges before tracking
+        vpMeNurbsDisplay::displayMeSitesRange(I, nurbs);
+      }
+
       // Track the nurbs
       nurbs.track(I);
 
       if (opt_display) {
-        nurbs.display(I, vpColor::green);
+        vpMeNurbsDisplay::display(I, nurbs, vpColor::green);
+        vpMeNurbsDisplay::displayMeSitesResult(I, nurbs);
+        vpMeNurbsDisplay::displayCandidateSites(I, nurbs);
         vpDisplay::flush(I);
         vpTime::wait(100);
       }

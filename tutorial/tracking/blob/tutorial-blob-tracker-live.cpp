@@ -26,6 +26,7 @@
 #include <visp3/sensor/vpV4l2Grabber.h>
 #endif
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/gui/vpDisplayFactory.h>
 
 #if defined(VISP_HAVE_OPENCV) && (VISP_HAVE_OPENCV_VERSION < 0x030000) && defined(HAVE_OPENCV_HIGHGUI)
@@ -94,10 +95,6 @@ int main()
   //! [Construction]
   vpDot2 blob;
   //! [Construction]
-  //! [Setting]
-  blob.setGraphics(true);
-  blob.setGraphicsThickness(2);
-  //! [Setting]
 
   vpImagePoint germ;
   bool init_done = false;
@@ -139,6 +136,11 @@ int main()
         //! [Track]
         blob.track(I);
         //! [Track]
+      }
+      if (init_done) {
+        //! [Display]
+        vpDot2Display::display(I, blob, vpColor::red, 2);
+        //! [Display]
       }
 
       vpDisplay::flush(I);

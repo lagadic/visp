@@ -52,6 +52,7 @@
 #include <visp3/io/vpVideoReader.h>
 #include <visp3/io/vpVideoWriter.h>
 #include <visp3/me/vpMeEllipse.h>
+#include <visp3/me/vpMeEllipseDisplay.h>
 
 // List of allowed command line options
 #define GETOPTARGS "Aabcdf:hi:l:p:r:s:S:t:T:vw:y"
@@ -467,7 +468,6 @@ int main(int argc, const char **argv)
     }
 
     me_ellipse.setMe(&me);
-    me_ellipse.setDisplay(vpMeSite::RANGE_RESULT);
 
     std::cout << "Video settings" << std::endl;
     std::cout << "  Name       : " << g.getFrameName() << std::endl;
@@ -488,7 +488,7 @@ int main(int argc, const char **argv)
     }
 
     if (opt_click_allowed) {
-      me_ellipse.initTracking(I, opt_track_circle, opt_track_arc);
+      vpMeEllipseDisplay::initTracking(I, me_ellipse, opt_track_circle, opt_track_arc);
     }
     else {
       // Create a list of clockwise points to automate the test
@@ -502,7 +502,7 @@ int main(int argc, const char **argv)
       me_ellipse.initTracking(I, ip, opt_track_circle, opt_track_arc);
     }
     if (opt_display) {
-      me_ellipse.display(I, vpColor::green, thickness);
+      vpMeEllipseDisplay::display(I, me_ellipse, vpColor::green, thickness);
       vpDisplay::flush(I);
     }
 
@@ -541,10 +541,16 @@ int main(int argc, const char **argv)
           }
         }
       }
+      if (opt_display) {
+        // Display the search range around the moving-edges before tracking
+        vpMeEllipseDisplay::displayMeSitesRange(I, me_ellipse);
+      }
       me_ellipse.track(I);
 
       if (opt_display) {
-        me_ellipse.display(I, vpColor::green, thickness);
+        vpMeEllipseDisplay::display(I, me_ellipse, vpColor::green, thickness);
+        vpMeEllipseDisplay::displayMeSitesResult(I, me_ellipse);
+        vpMeEllipseDisplay::displayCandidateSites(I, me_ellipse);
         vpDisplay::flush(I);
         if (opt_click_allowed) {
           vpMouseButton::vpMouseButtonType button;

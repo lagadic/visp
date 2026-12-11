@@ -48,6 +48,7 @@
 #if defined(VISP_HAVE_MODULE_BLOB) && defined(VISP_HAVE_DISPLAY)
 
 #include <visp3/blob/vpDot.h>
+#include <visp3/blob/vpDotDisplay.h>
 #include <visp3/core/vpImage.h>
 #include <visp3/core/vpImagePoint.h>
 #include <visp3/core/vpIoTools.h>
@@ -343,18 +344,7 @@ int main(int argc, const char **argv)
       vpDisplay::flush(I);
     }
 
-    // by using setGraphics, we request to see the all the pixel of the dot
     vpDot d;
-    if (opt_display) {
-      // by using setGraphics, we request to see the all the pixel of the dot
-      // in green on the screen.
-      // It uses the overlay image plane.
-      // The default of this setting is that it is time consuming
-      d.setGraphics(true);
-    }
-    else {
-      d.setGraphics(false);
-    }
     // we also request to compute the dot moment m00, m10, m01, m11, m20, m02
     d.setComputeMoments(true);
     d.setConnexity(vpDot::CONNEXITY_8);
@@ -364,7 +354,7 @@ int main(int argc, const char **argv)
       // if no other parameters are given to the iniTracking(..) method
       // a right mouse click on the dot is expected
       std::cout << "Click on a white dot you want to track..." << std::endl;
-      d.initTracking(I);
+      vpDotDisplay::initTracking(I, d);
     }
     else {
       // dot location can also be specified explicitly in the

@@ -53,6 +53,7 @@
 //! [display headers]
 //! [me line headers]
 #include <visp3/me/vpMeLine.h>
+#include <visp3/me/vpMeLineDisplay.h>
 //! [me line headers]
 
 int main(int argc, char **argv)
@@ -190,8 +191,7 @@ int main(int argc, char **argv)
     //! [me line container]
     vpMeLine line;
     line.setMe(&me);
-    line.setDisplay(vpMeSite::RANGE_RESULT);
-    line.initTracking(I);
+    vpMeLineDisplay::initTracking(I, line);
     //! [me line container]
 
     //! [loop]
@@ -207,8 +207,12 @@ int main(int argc, char **argv)
 #endif
       vpDisplay::display(I);
       vpDisplay::displayText(I, 20, 20, "Click to quit", vpColor::red);
+      // Display the search range around the moving-edges before tracking
+      vpMeLineDisplay::displayMeSitesRange(I, line);
       line.track(I);
-      line.display(I, vpColor::red);
+      vpMeLineDisplay::display(I, line, vpColor::red);
+      vpMeLineDisplay::displayMeSitesResult(I, line);
+      vpMeLineDisplay::displayCandidateSites(I, line);
       if (vpDisplay::getClick(I, false)) {
         quit = true;
       }

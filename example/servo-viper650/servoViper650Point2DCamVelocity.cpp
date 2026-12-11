@@ -59,6 +59,7 @@
 #if defined(VISP_HAVE_VIPER650) && defined(VISP_HAVE_DC1394) && defined(VISP_HAVE_X11)
 
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/core/vpHomogeneousMatrix.h>
 #include <visp3/core/vpIoTools.h>
 #include <visp3/core/vpPoint.h>
@@ -143,13 +144,13 @@ int main()
 
     vpDot2 dot;
 
-    dot.setGraphics(true);
 
     for (int i = 0; i < 10; i++) // warm up the camera
       g.acquire(I);
 
     std::cout << "Click on a dot..." << std::endl;
-    dot.initTracking(I);
+    vpDot2Display::initTracking(I, dot);
+    vpDot2Display::display(I, dot, vpColor::red);
 
     vpImagePoint cog = dot.getCog();
     vpDisplay::displayCross(I, cog, 10, vpColor::blue);
@@ -197,6 +198,7 @@ int main()
       try {
         // Achieve the tracking of the dot in the image
         dot.track(I);
+        vpDot2Display::display(I, dot, vpColor::red);
       }
       catch (...) {
         std::cout << "Error detected while tracking visual features.." << std::endl;

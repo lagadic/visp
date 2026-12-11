@@ -5,6 +5,7 @@
 #endif
 //! [Include]
 #include <visp3/detection/vpDetectorAprilTag.h>
+#include <visp3/detection/vpDetectorAprilTagDisplay.h>
 //! [Include]
 #include <visp3/core/vpImageConvert.h>
 #include <visp3/gui/vpDisplayFactory.h>
@@ -299,7 +300,6 @@ int main(int argc, const char **argv)
     detector.setAprilTagQuadDecimate(opt_tag_quad_decimate);
     detector.setAprilTagPoseEstimationMethod(opt_tag_pose_estimation_method);
     detector.setAprilTagNbThreads(opt_tag_nThreads);
-    detector.setDisplayTag(opt_display_tag, opt_color_id < 0 ? vpColor::none : vpColor::getColor(static_cast<unsigned int>(opt_color_id)), static_cast<unsigned int>(opt_thickness));
     detector.setZAlignedWithCameraAxis(opt_tag_z_align_frame);
     detector.setAprilTagDecisionMarginThreshold(opt_tag_decision_margin_threshold);
     detector.setAprilTagHammingDistanceThreshold(opt_tag_hamming_distance_threshold);
@@ -342,13 +342,18 @@ int main(int argc, const char **argv)
       detector.detect(I, opt_tag_size, cam, cMo_vec);
       t_detection = vpTime::measureTimeMs() - t_detection;
       time_vec_detection.push_back(t_detection);
+      if (opt_display_tag) {
+        const vpColor tag_color = (opt_color_id < 0) ? vpColor::none
+          : vpColor::getColor(static_cast<unsigned int>(opt_color_id));
+        vpDetectorAprilTagDisplay::displayTags(I_color, detector.getTagsCorners(), tag_color, opt_thickness);
+      }
 
       // Display camera pose for each tag
       std::vector<std::vector<vpImagePoint> > tagsCorners = detector.getTagsCorners();
-      detector.displayTags(I_color, tagsCorners, vpColor::none, opt_thickness);
-      detector.displayFrames(I_color, cMo_vec, cam, opt_tag_size / 2, vpColor::none, opt_thickness);
-      detector.displayTags(I_color2, tagsCorners, vpColor::none, opt_thickness);
-      detector.displayFrames(I_color2, cMo_vec, cam, opt_tag_size / 2, vpColor::none, opt_thickness);
+      vpDetectorAprilTagDisplay::displayTags(I_color, tagsCorners, vpColor::none, opt_thickness);
+      vpDetectorAprilTagDisplay::displayFrames(I_color, cMo_vec, cam, opt_tag_size / 2, vpColor::none, opt_thickness);
+      vpDetectorAprilTagDisplay::displayTags(I_color2, tagsCorners, vpColor::none, opt_thickness);
+      vpDetectorAprilTagDisplay::displayFrames(I_color2, cMo_vec, cam, opt_tag_size / 2, vpColor::none, opt_thickness);
 
       //! [Pose from depth map]
       std::vector<std::vector<vpImagePoint> > tags_corners = detector.getPolygon();

@@ -65,6 +65,7 @@
 #include <visp3/gui/vpDisplayFactory.h>
 
 #include <visp3/blob/vpDot.h>
+#include <visp3/blob/vpDotDisplay.h>
 #include <visp3/core/vpIoTools.h>
 #include <visp3/core/vpPixelMeterConversion.h>
 #include <visp3/io/vpParseArgv.h>
@@ -331,20 +332,6 @@ int main(int argc, const char **argv)
     // define the vpDot structure, here 4 dots will tracked
     vpDot d[4];
 
-    for (i = 0; i < 4; ++i) {
-      // by using setGraphics, we request to see the all the pixel of the dot
-      // in green on the screen.
-      // It uses the overlay image plane.
-      // The default of this setting is that it is time consuming
-
-      if (opt_display) {
-        d[i].setGraphics(true);
-      }
-      else {
-        d[i].setGraphics(false);
-      }
-    }
-
     // Read image named filename and put the bitmap into in I.
     try {
       vpImageIo::read(I, filename);
@@ -397,7 +384,8 @@ int main(int argc, const char **argv)
         // d.initTracking(I,ip) where ip is the image point from
         // where the dot need to be searched.
 
-        d[i].initTracking(I);
+        vpDotDisplay::initTracking(I, d[i]);
+        vpDotDisplay::display(I, d[i], vpColor::red);
         // track the dot and returns its coordinates in the image
         // results are given in float since many many are usually considered
         //
@@ -408,6 +396,7 @@ int main(int argc, const char **argv)
         //    occurs. The threshold can be modified using the
         //    setMaxDotSize() method
         d[i].track(I, cog[i]);
+        vpDotDisplay::display(I, d[i], vpColor::red);
         vpDisplay::flush(I);
       }
     }
@@ -416,24 +405,28 @@ int main(int argc, const char **argv)
       cog[0].set_v(86.7);
       d[0].initTracking(I, cog[0]);
       d[0].track(I, cog[0]);
+      vpDotDisplay::display(I, d[0], vpColor::red);
       vpDisplay::flush(I);
 
       cog[1].set_u(239.6);
       cog[1].set_v(83.4);
       d[1].initTracking(I, cog[1]);
       d[1].track(I, cog[1]);
+      vpDotDisplay::display(I, d[1], vpColor::red);
       vpDisplay::flush(I);
 
       cog[2].set_u(243.5);
       cog[2].set_v(128.5);
       d[2].initTracking(I, cog[2]);
       d[2].track(I, cog[2]);
+      vpDotDisplay::display(I, d[2], vpColor::red);
       vpDisplay::flush(I);
 
       cog[3].set_u(196.4);
       cog[3].set_v(131.7);
       d[3].initTracking(I, cog[3]);
       d[3].track(I, cog[3]);
+      vpDotDisplay::display(I, d[3], vpColor::red);
       vpDisplay::flush(I);
     }
 
@@ -557,6 +550,7 @@ int main(int argc, const char **argv)
       for (i = 0; i < 4; ++i) {
         // track the point
         d[i].track(I, cog[i]);
+        vpDotDisplay::display(I, d[i], vpColor::red);
         if (opt_display) {
           // display point location
           vpDisplay::displayCross(I, cog[i], 10, vpColor::red);

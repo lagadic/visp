@@ -59,6 +59,7 @@
 // and the vpDisplayGTK. In that case prefer to use another display like
 // vpDisplayX under linux or vpDisplayGDI under Windows
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/core/vpHomogeneousMatrix.h>
 #include <visp3/core/vpIoTools.h>
 #include <visp3/core/vpMath.h>
@@ -150,10 +151,10 @@ static void *mainLoop(void *_simu)
   vpDot2 dot[4];
   vpFeaturePoint p[4];
   for (int i = 0; i < 4; i++) {
-    dot[i].setGraphics(true);
     // Call for a click
     std::cout << "A click in the dot " << i << std::endl;
-    dot[i].initTracking(I);
+    vpDot2Display::initTracking(I, dot[i]);
+    vpDot2Display::display(I, dot[i], vpColor::red);
     // Create the associated feature
     vpFeatureBuilder::create(p[i], cam, dot[i]);
     // flush the display
@@ -199,6 +200,7 @@ static void *mainLoop(void *_simu)
     // Track the four dots and update the associated visual features
     for (int i = 0; i < 4; i++) {
       dot[i].track(I);
+      vpDot2Display::display(I, dot[i], vpColor::red);
       vpFeatureBuilder::create(p[i], cam, dot[i]);
     }
 

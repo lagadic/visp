@@ -129,14 +129,20 @@ algorithm will be the one that has a contrast higher than 20 gray levels. Betwee
 contour we keep a space of 5 pixels.
 \snippet tutorial-me-line-tracker.cpp me container
 
-We then, create an instance of the vpMeTracker class that will track our line.
-We initialize the tracker with the previous moving-egdes parameters. We allow also the tracker to display additional
-information on the viewer overlay. The user has than to initialize the tracker on image \c I by clicking on two points
-located on the line to track.
+We then, create an instance of the vpMeLine class that will track our line.
+We initialize the tracker with the previous moving-egdes parameters. The user has than to initialize the tracker on
+image \c I by clicking on two points located on the line to track, using vpMeLineDisplay::initTracking().
 \snippet tutorial-me-line-tracker.cpp me line container
 
 Once the tracker is initialized, we enter in a while loop where we successively acquire a new image, display it, track
-the line, display the tracking results and finally flush the overlay drawings in the viewer.
+the line, display the tracking results and finally flush the overlay drawings in the viewer. The display is done with
+vpMeLineDisplay that separates the display from the tracking:
+- vpMeLineDisplay::displayMeSitesRange() called before tracking displays the search range of each moving-edge,
+- vpMeLineDisplay::display() displays the line, its extremities and the moving-edges,
+- vpMeLineDisplay::displayMeSitesResult() displays the result of the tracking of each moving-edge with a color
+  depending on its state,
+- vpMeLineDisplay::displayCandidateSites() displays the moving-edges that the tracker tried to add to fill the holes
+  and to extend the line extremities, with their shorter search range.
 \snippet tutorial-me-line-tracker.cpp loop
 
 \subsubsection tracking_me_line_usecase 2.1.2. Use case
@@ -184,9 +190,17 @@ This example is very similar to the one presented in \ref tracking_me_line. It d
 \snippet tutorial-me-ellipse-tracker.cpp Header for vpMeEllipse
 - in the name of the class that is used to allow ellipse tracking
 \snippet tutorial-me-ellipse-tracker.cpp me ellipse container
-- and in the parameters that are given to vpMeEllipse::initTracking(). The parameter `opt_track_circle` allows
+- and in the parameters that are given to vpMeEllipseDisplay::initTracking() that asks the user to click on
+  points of the ellipse before initializing the tracker. The parameter `opt_track_circle` allows
   to specialize the tracker with the model of a circle. The parameter `opt_track_arc` allows to consider
   arc of ellipses or arc of circles.
+
+The display of the tracked ellipse and of the moving-edges is done with vpMeEllipseDisplay, which separates the
+display from the tracking:
+\snippet tutorial-me-ellipse-tracker.cpp me ellipse display
+
+\note The display functions embedded in vpMeEllipse, like vpMeEllipse::display(), are only available when ViSP
+is built with CMake option `BUILD_EMBEDDED_DISPLAY=ON` (default).
 
 \subsubsection tracking_me_ellipse_usecase 2.2.2. Use case
 

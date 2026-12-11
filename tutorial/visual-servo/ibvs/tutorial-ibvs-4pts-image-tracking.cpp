@@ -1,4 +1,5 @@
 /*! \example tutorial-ibvs-4pts-image-tracking.cpp */
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/core/vpConfig.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/io/vpImageIo.h>
@@ -135,8 +136,8 @@ int main()
       point[i].track(cdMo);
       vpFeatureBuilder::create(pd[i], point[i]);
 
-      dot[i].setGraphics(true);
-      dot[i].initTracking(I);
+      vpDot2Display::initTracking(I, dot[i]);
+      vpDot2Display::display(I, dot[i], vpColor::red);
       vpDisplay::flush(I);
       vpFeatureBuilder::create(p[i], cam, dot[i].getCog());
 
@@ -159,6 +160,7 @@ int main()
 
       for (unsigned int i = 0; i < 4; i++) {
         dot[i].track(I);
+        vpDot2Display::display(I, dot[i], vpColor::red);
         vpFeatureBuilder::create(p[i], cam, dot[i].getCog());
 
         vpColVector cP;

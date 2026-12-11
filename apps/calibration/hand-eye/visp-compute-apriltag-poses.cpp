@@ -41,6 +41,7 @@
 #include <visp3/core/vpIoTools.h>
 #include <visp3/core/vpXmlParserCamera.h>
 #include <visp3/detection/vpDetectorAprilTag.h>
+#include <visp3/detection/vpDetectorAprilTagDisplay.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/io/vpVideoReader.h>
 
@@ -226,7 +227,6 @@ int main(int argc, const char **argv)
 
     detector.setAprilTagQuadDecimate(quad_decimate);
     detector.setAprilTagPoseEstimationMethod(pose_estimation_method);
-    detector.setDisplayTag(display_tag, vpColor::none, thickness);
     detector.setZAlignedWithCameraAxis(opt_tag_z_aligned);
 
     vpCameraParameters cam;
@@ -275,6 +275,9 @@ int main(int argc, const char **argv)
       if (opt_interactive) {
         vpDisplay::setTitle(I, reader.getFrameName());
         vpDisplay::displayText(I, 20, 20, "Left click for the next image, right click to quit.", vpColor::red);
+        if (display_tag) {
+          vpDetectorAprilTagDisplay::displayTags(I, detector.getTagsCorners(), vpColor::none, thickness);
+        }
         if (found) {
           vpDisplay::displayFrame(I, cMo, cam, opt_tag_size / 2, vpColor::none, 3);
         }
@@ -287,6 +290,9 @@ int main(int argc, const char **argv)
           }
         }
       }
+#else
+      (void)display_tag;
+      (void)thickness;
 #endif
     } while (!quit && !reader.end());
 

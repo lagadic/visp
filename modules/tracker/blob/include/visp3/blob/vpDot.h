@@ -75,6 +75,7 @@ BEGIN_VISP_NAMESPACE
  *
  * \code
  * #include <visp3/blob/vpDot.h>
+ * #include <visp3/blob/vpDotDisplay.h>
  * #include <visp3/gui/vpDisplayX.h>
  * #include <visp3/sensor/vp1394TwoGrabber.h>
  *
@@ -96,13 +97,13 @@ BEGIN_VISP_NAMESPACE
  *   vpDisplay::flush(I);
  *
  *   vpDot blob;
- *   blob.initTracking(I);
- *   blob.setGraphics(true);
+ *   vpDotDisplay::initTracking(I, blob); // Initialization by a user click in the blob
  *
  *   while(1) {
  *     g.acquire(I); // Acquire an image
  *     vpDisplay::display(I);
  *     blob.track(I);
+ *     vpDotDisplay::display(I, blob, vpColor::red);
  *
  *     vpDisplay::flush(I);
  *   }
@@ -110,7 +111,12 @@ BEGIN_VISP_NAMESPACE
  * }
  * \endcode
  *
- * \sa vpDot2
+ * \note The display() and the initTracking() by user click member functions are only available when ViSP is built
+ * with the display embedded in the trackers (CMake option `BUILD_EMBEDDED_DISPLAY=ON`, meaning that
+ * `VISP_BUILD_EMBEDDED_DISPLAY` macro is defined in vpConfig.h). The same applies to setGraphics() that allows to
+ * display the dot during the tracking. Use rather vpDotDisplay that is always available.
+ *
+ * \sa vpDot2, vpDotDisplay
  *
  * <h2 id="header-details" class="groupheader">Tutorials & Examples</h2>
  *
@@ -202,7 +208,10 @@ public:
   vpDot(const vpDot &d);
   virtual ~vpDot() VP_OVERRIDE;
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
+  // Only available when ViSP is built with VISP_BUILD_EMBEDDED_DISPLAY. Use rather vpDotDisplay::display()
   void display(const vpImage<unsigned char> &I, vpColor color = vpColor::red, unsigned int thickness = 1) const;
+#endif
 
   /*!
    * Gets the second order normalized centered moment \f$ n_{ij} \f$
@@ -304,7 +313,10 @@ public:
    */
   inline unsigned int getHeight() const { return ((m_v_max - m_v_min) + 1); }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
+  // Only available when ViSP is built with VISP_BUILD_EMBEDDED_DISPLAY. Use rather vpDotDisplay::initTracking()
   void initTracking(const vpImage<unsigned char> &I);
+#endif
   void initTracking(const vpImage<unsigned char> &I, const vpImagePoint &ip);
   void initTracking(const vpImage<unsigned char> &I, const vpImagePoint &ip, unsigned int gray_level_min,
                     unsigned int gray_level_max);
@@ -345,6 +357,7 @@ public:
   void setGrayLevelMax(const unsigned int &level_max) { m_gray_level_max = level_max; }
   void setGrayLevelPrecision(const double &grayLevelPrecision);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
    * Activates the display of all the pixels of the dot during the tracking.
    * The default thickness of the overlayed drawings can be modified using
@@ -355,6 +368,9 @@ public:
    *
    * \param activate true to activate the display of dot pixels, false to turn
    * off the display.
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpDotDisplay::display() after the tracking, that is always available.
    *
    * \sa setGraphicsThickness()
    */
@@ -367,17 +383,21 @@ public:
    * \sa setGraphics()
    */
   void setGraphicsThickness(unsigned int thickness) { m_thickness = thickness; }
+#endif
 
   void track(const vpImage<unsigned char> &I);
   void track(const vpImage<unsigned char> &I, vpImagePoint &ip);
 
   // Static Functions
 public:
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
+  // Only available when ViSP is built with VISP_BUILD_EMBEDDED_DISPLAY. Use rather vpDotDisplay::display()
   static void display(const vpImage<unsigned char> &I, const vpImagePoint &cog,
                       const std::list<vpImagePoint> &edges_list, vpColor color = vpColor::red,
                       unsigned int thickness = 1);
   static void display(const vpImage<vpRGBa> &I, const vpImagePoint &cog, const std::list<vpImagePoint> &edges_list,
                       vpColor color = vpColor::red, unsigned int thickness = 1);
+#endif
 
 #ifndef VISP_BUILD_DEPRECATED_FUNCTIONS
 private:

@@ -52,7 +52,7 @@ set(example_cpp
   trackMeCircle.cpp
   trackMeEllipse.cpp
   trackMeLine.cpp
-#  trackMeNurbs.cpp
+  trackMeNurbs.cpp
   trackDot.cpp
   trackDot2.cpp
   trackKltOpencv.cpp
