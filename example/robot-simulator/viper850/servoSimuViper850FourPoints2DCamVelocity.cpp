@@ -213,10 +213,10 @@ int main(int argc, const char **argv)
 
     // sets the point coordinates in the object frame
     vpPoint point[4];
-    point[0].setWorldCoordinates(-0.045, -0.045, 0);
-    point[3].setWorldCoordinates(-0.045, 0.045, 0);
-    point[2].setWorldCoordinates(0.045, 0.045, 0);
-    point[1].setWorldCoordinates(0.045, -0.045, 0);
+    point[0].setWorldCoordinates(-0.1, -0.1, 0);
+    point[3].setWorldCoordinates(0.1, -0.1, 0);
+    point[2].setWorldCoordinates(0.1, 0.1, 0);
+    point[1].setWorldCoordinates(-0.1, 0.1, 0);
 
     // computes the point coordinates in the camera frame and its 2D
     // coordinates

@@ -248,6 +248,10 @@ public:
   void get_cMe(vpHomogeneousMatrix &cMe);
   void get_cVe(vpVelocityTwistMatrix &cVe);
   void get_eJe(vpMatrix &eJe) VP_OVERRIDE;
+  inline void get_eJe(const vpColVector &q, vpMatrix &eJe_) const
+  {
+    vpViper850::get_eJe(q, eJe_);
+  }
   void get_fJe(vpMatrix &fJe) VP_OVERRIDE;
 
   void
