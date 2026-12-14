@@ -32,7 +32,7 @@
  */
 
 /*!
-  \example servoSimuViper850FourPoints2DCamVelocity.cpp
+  \example tutorial-qp-proxsuite.cpp
 
   \brief Simulation of a 2D visual servoing:
 
@@ -583,8 +583,8 @@ int main(int argc, const char **argv)
       qp_model.g.block(0, 0, nu, 1) = g_visual;
 
       double t_start_qp_manip = vpTime::measureTimeMs();
-      visp::visp2eigen(q, q_eigen);
       if (opt_use_manipulability) {
+        visp::visp2eigen(q, q_eigen);
         MatrixXs grad_manip = manip_cpter.gradient(q_eigen);
         qp_model.g.block(0, 0, nu, 1) -= cost_manipulability * manip_beta * grad_manip;
       }
@@ -655,7 +655,6 @@ int main(int argc, const char **argv)
 
       double t_start_qp_limits = vpTime::measureTimeMs();
       if (opt_use_limits) {
-        VectorXs q_eigen;
         visp::visp2eigen(q, q_eigen);
         // Handling simultaneously joint velocity limits and joints position limits
         // using the velocity damper method
@@ -740,7 +739,7 @@ int main(int argc, const char **argv)
 
       vpTime::wait(dt_ms);
     }
-    vpColVector qdot_null(nq, 0.);
+    vpColVector qdot_null(static_cast<unsigned int>(nq), 0.);
     // Stop the robot
     robot.setVelocity(vpRobot::ARTICULAR_FRAME, qdot_null);
 

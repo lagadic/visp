@@ -107,9 +107,9 @@ public:
   vpMatrix gradient(const vpColVector &q) const
   {
     const double eps = 1e-6;
-    const int nv = model_.getNDof();
-    vpMatrix grad(1, nv);
-    for (int i = 0; i < nv; ++i) {
+    const unsigned int nv = static_cast<unsigned int>(model_.getNDof());
+    vpMatrix grad(1U, nv);
+    for (unsigned int i = 0; i < nv; ++i) {
       vpColVector qp = q, qm = q;
       qp[i] += eps;
       qm[i] -= eps;
@@ -270,6 +270,7 @@ int main(int argc, const char **argv)
       return EXIT_FAILURE;
     }
 
+    //! [Preparing visualization]
     // open a display for the visualization
     vpImage<unsigned char> Iint(480, 640, 255);
     vpPlot *plotter = nullptr;
@@ -307,7 +308,9 @@ int main(int argc, const char **argv)
         plotter->setLegend(2, 1, "m_{thresh}");
       }
     }
+    //! [Preparing visualization]
 
+    //! [Displaying program info]
     std::cout << std::endl;
     std::cout << "----------------------------------------------" << std::endl;
     std::cout << " Test program for QP controller using vpQuadProg of ViSP " << std::endl;
@@ -329,7 +332,9 @@ int main(int argc, const char **argv)
     }
     std::cout << "----------------------------------------------" << std::endl;
     std::cout << std::endl;
+    //! [Displaying program info]
 
+    //! [Creating simulation]
     // sets the initial camera location
     vpHomogeneousMatrix cMo(-0.05, -0.05, 0.7, vpMath::rad(10), vpMath::rad(10), vpMath::rad(-30));
 
@@ -352,15 +357,18 @@ int main(int argc, const char **argv)
 
     // Set the desired position (for the display part)
     robot.setDesiredCameraPosition(cdMo);
+    //! [Creating simulation]
 
+    //! [Getting generic info]
     // Get the internal robot's camera parameters
     vpCameraParameters cam;
     robot.getCameraParameters(cam, Iint);
 
     // ---- Robot model --------------------------------------------------------
-    const unsigned int nq = robot.getNDof(), nu = robot.getNDof();
+    const unsigned int nq = static_cast<unsigned int>(robot.getNDof()), nu = static_cast<unsigned int>(robot.getNDof());
     const double dt_ms = 10.; // 100 Hz loop
     const double dt = dt_ms / 1000.;
+    //! [Getting generic info]
 
     // ---- Initializing the display -------------------------
     if (opt_display) {
@@ -370,13 +378,16 @@ int main(int argc, const char **argv)
       vpDisplay::flush(Iint);
     }
 
+    //! [Getting initial state]
     // ---- Initial state ------------------------------------
     vpColVector q0;
     robot.getPosition(vpRobot::ARTICULAR_FRAME, q0);
     vpHomogeneousMatrix e_M_c;
     robot.get_eMc(e_M_c);
     vpHomogeneousMatrix f_M_o = robot.get_fMo();
+    //! [Getting initial state]
 
+    //! [Creating task]
     // ---- Preparing the visual servoing ----------------------------------------------------------
     vpServo task; // To compute the error and the interaction matrix
 
@@ -423,13 +434,14 @@ int main(int argc, const char **argv)
       // Adding the feature to the visual servoing
       task.addFeature(p[i], pd[i]);
     }
+    //! [Creating task]
 
     // Display task information
     if (opt_verbose) {
       task.print();
     }
 
-    // ---- Preparing the QP problem ----------------------------------------------------------
+    //! [Preparing the QP problem]
     // ---- Constraints ----
     // q limits:
     vpColVector qmin = robot.getJointMin();
@@ -451,18 +463,6 @@ int main(int argc, const char **argv)
     const double manip_thresh = manip_cpter.manipulability(q0) / 2.;  // Safety threshold floor for manipulability
     const double fov_margin = 20.0; // pixels
     const double weight_slack_fov = 1e3;  // weight for FoV soft constraint
-
-    // Logging limits
-    if (opt_use_fov) {
-      std::cout << "FoV limits (pixels):" << std::endl << "\tHorizontal:\n" << "\t\tmin: " << fov_margin << "\n\t\tmax: " << Iint.getCols() - fov_margin << std::endl << "\tVertical:\n" << "\t\tmin: " << fov_margin << "\n\t\tmax: " << Iint.getRows() - fov_margin << std::endl;
-    }
-    if (opt_use_manipulability) {
-      std::cout << "Manipulability limits:" << std::endl << "\tmin: " << manip_thresh << std::endl;
-    }
-    if (opt_use_limits) {
-      std::cout << "Position limits:" << std::endl << "\tmin: " << qmin.transpose() << "\n\tmax: " << qmax.transpose() << std::endl;
-      std::cout << "Velocity limits:" << std::endl << "\tmin: " << q_dot_min.transpose() << "\n\tmax: " << q_dot_max.transpose() << std::endl;
-    }
 
     unsigned int dim = nu; // We want to find q, which is of size n
     unsigned int n_in(0); // For the moment no inequality constraints, but we could add for instance joint limits avoidance
@@ -486,8 +486,21 @@ int main(int argc, const char **argv)
     vpColVector d(n_in);
 
     // Slack indices
-    int s_manip_idx = opt_use_manipulability ? nu : -1;
-    int s_fov_idx = opt_use_fov ? (nu + (opt_use_manipulability ? 1 : 0)) : -1;
+    int s_manip_idx = opt_use_manipulability ? static_cast<int>(nu) : -1;
+    int s_fov_idx = opt_use_fov ? (static_cast<int>(nu) + (opt_use_manipulability ? 1 : 0)) : -1;
+    //! [Preparing the QP problem]
+
+    // Logging limits
+    if (opt_use_fov) {
+      std::cout << "FoV limits (pixels):" << std::endl << "\tHorizontal:\n" << "\t\tmin: " << fov_margin << "\n\t\tmax: " << Iint.getCols() - fov_margin << std::endl << "\tVertical:\n" << "\t\tmin: " << fov_margin << "\n\t\tmax: " << Iint.getRows() - fov_margin << std::endl;
+    }
+    if (opt_use_manipulability) {
+      std::cout << "Manipulability limits:" << std::endl << "\tmin: " << manip_thresh << std::endl;
+    }
+    if (opt_use_limits) {
+      std::cout << "Position limits:" << std::endl << "\tmin: " << qmin.transpose() << "\n\tmax: " << qmax.transpose() << std::endl;
+      std::cout << "Velocity limits:" << std::endl << "\tmin: " << q_dot_min.transpose() << "\n\tmax: " << q_dot_max.transpose() << std::endl;
+    }
 
     // ---- Main loop ----
     unsigned int iter = 0;
@@ -505,6 +518,7 @@ int main(int argc, const char **argv)
     while ((squared_error > 2e-6) && (!clicked)) {
       ++iter;
       double t_start = vpTime::measureTimeMs();
+      //! [Updating state]
       vpColVector q, qdot;
       robot.getPosition(vpRobot::ARTICULAR_FRAME, q);
 
@@ -525,6 +539,15 @@ int main(int argc, const char **argv)
         vpFeatureBuilder::create(p[i], point[i]);
       }
 
+      // Resetting H and g that will be used by the QP
+      H = 0.;
+      g = 0.;
+
+      // Resetting C and u that are used for the constraints
+      C = 0;
+      d = 0;
+      //! [Updating state]
+
       if (opt_display) {
         vpDisplay::display(Iint);
         robot.getInternalView(Iint);
@@ -537,7 +560,7 @@ int main(int argc, const char **argv)
       }
 
       double t_start_qp_visu = vpTime::measureTimeMs();
-      // compute the control law
+      //! [Computing IBVS contribution]
       task.computeError();
       task.computeInteractionMatrix();
       vpMatrix Jtask = task.getInteractionMatrix() * cVe * eJe;
@@ -548,21 +571,21 @@ int main(int argc, const char **argv)
       I.eye(JtastT_Jtask.getRows());
       vpMatrix H_visual = JtastT_Jtask + alpha * I;
       vpColVector e = task.getError();
-      // update H and g
-      H = 0.;
       H.insert(H_visual, 0, 0);
-
-      if (opt_use_manipulability) {
-        H[s_manip_idx][s_manip_idx] = weight_slack_manip;
-      }
-      if (opt_use_fov) {
-        H[s_fov_idx][s_fov_idx] = weight_slack_fov;
-      }
-
-      g = 0.;
       vpMatrix g_visual = task.lambda.getLastValue() * JtaskT * e;
       g.insert(0, g_visual);
+      //! [Computing IBVS contribution]
 
+      //! [Adding slack terms]
+      if (opt_use_manipulability) {
+        H[static_cast<unsigned int>(s_manip_idx)][static_cast<unsigned int>(s_manip_idx)] = weight_slack_manip;
+      }
+      if (opt_use_fov) {
+        H[static_cast<unsigned int>(s_fov_idx)][static_cast<unsigned int>(s_fov_idx)] = weight_slack_fov;
+      }
+      //! [Adding slack terms]
+
+      //! [Manipulability cost term]
       double t_start_qp_manip = vpTime::measureTimeMs();
       if (opt_use_manipulability) {
         grad_manip = manip_cpter.gradient(q);
@@ -570,16 +593,16 @@ int main(int argc, const char **argv)
           g[i] -= cost_manipulability * manip_beta * grad_manip[0][i];
         }
       }
+      //! [Manipulability cost term]
 
+      //! [Transforming into vpQuadProg formulation]
       vpMatrix Q;
       vpColVector r;
       vpQuadProg::fromCanonicalCost(H, g, Q, r);
+      //! [Transforming into vpQuadProg formulation]
 
-      // update C and u
-      C = 0;
-      d = 0;
-      int row = 0;
-
+      //! [Manipulability constraint]
+      unsigned int row = 0;
       if (opt_use_manipulability) {
         C.insert(grad_manip.transpose(), row, 0);
         C[row][s_manip_idx] = -1.;
@@ -591,7 +614,9 @@ int main(int argc, const char **argv)
         d[row] = 0.;
         row++;
       }
+      //! [Manipulability constraint]
 
+      //! [FoV constraint]
       double t_start_qp_fov = vpTime::measureTimeMs();
       if (opt_use_fov) {
         double u_min = fov_margin;
@@ -634,29 +659,35 @@ int main(int argc, const char **argv)
         d[row] = 0.;
         row++;
       }
+      //! [FoV constraint]
 
+      //! [Limits constraint]
       double t_start_qp_limits = vpTime::measureTimeMs();
       if (opt_use_limits) {
         // Handling simultaneously joint velocity limits and joints position limits
         // using the velocity damper method
         vpColVector qdot_min_damper = damper_gain_over_eta * (qmin - q);
         vpColVector qdot_max_damper = damper_gain_over_eta * (qmax - q);
-        for (unsigned int r = 0; r < nq; ++r) {
+        for (unsigned int r_idx = 0; r_idx < nq; ++r_idx) {
           // qdot >= max(qdot_min, qdot_min_damper) <=> -qdot <= - max(qdot_min, qdot_min_damper)
-          C[row][r] = -1.;
-          d[row] = -std::max(q_dot_min[r], qdot_min_damper[r]);
+          C[row][r_idx] = -1.;
+          d[row] = -std::max(q_dot_min[r_idx], qdot_min_damper[r_idx]);
           ++row;
 
           // qdot <= qdot_max
-          C[row][r] = 1.;
-          d[row] = std::min(q_dot_max[r], qdot_max_damper[r]);
+          C[row][r_idx] = 1.;
+          d[row] = std::min(q_dot_max[r_idx], qdot_max_damper[r_idx]);
           ++row;
         }
       }
+      //! [Limits constraint]
+
+      //! [Solving QP]
       double t_start_qp_solve = vpTime::measureTimeMs();
       bool success = qp.solveQPi(Q, r, C, d, result, use_equality, tol);
       double t_end_qp_solve = vpTime::measureTimeMs();
       qdot = result.extract(0, nu);
+      //! [Solving QP]
 
       // send the camera velocity to the controller
       if (success) {
@@ -699,10 +730,10 @@ int main(int argc, const char **argv)
         }
         std::cout << iter << ";" << squared_error << ";" << converged << ";"  << t_end_qp_solve - t_start << ";" << t_end_qp_solve - t_start_qp_solve << ";" << t_start_qp_manip - t_start_qp_visu << ";";
         if (opt_use_manipulability) {
-          std::cout << t_start_qp_fov - t_start_qp_manip << ";" << result[s_manip_idx] << ";" << current_manipulability << ";";
+          std::cout << t_start_qp_fov - t_start_qp_manip << ";" << result[static_cast<unsigned int>(s_manip_idx)] << ";" << current_manipulability << ";";
         }
         if (opt_use_fov) {
-          std::cout << t_start_qp_limits - t_start_qp_fov << ";" << result[s_fov_idx] << ";";
+          std::cout << t_start_qp_limits - t_start_qp_fov << ";" << result[static_cast<unsigned int>(s_fov_idx)] << ";";
         }
         if (opt_use_limits) {
           std::cout << t_start_qp_solve - t_start_qp_limits << ";";
@@ -740,7 +771,7 @@ int main(int argc, const char **argv)
     std::cout << "\nFinal error s - s*: " << std::sqrt(squared_error) << " ( " << task.getError().transpose() << " )" << std::endl;
 
     if (opt_display && opt_click_allowed) {
-      // suppressed for automate test
+      // suppressed for automated test
       std::cout << "Click in the internal view window to end..." << std::endl;
       vpDisplay::getClick(Iint);
     }
