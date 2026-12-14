@@ -43,6 +43,7 @@
 //! [Undef grabber]
 
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/core/vpCameraParameters.h>
 #include <visp3/core/vpHomogeneousMatrix.h>
 #include <visp3/core/vpImage.h>
@@ -204,14 +205,14 @@ int main(int argc, char **argv)
 
     // Create a blob tracker
     vpDot2 dot;
-    dot.setGraphics(true);
     dot.setComputeMoments(true);
     dot.setEllipsoidShapePrecision(0.);       // to track a blob without any constraint on the shape
     dot.setGrayLevelPrecision(0.9);           // to set the blob gray level bounds for binarisation
     dot.setEllipsoidBadPointsPercentage(0.5); // to be accept 50% of bad inner
     // and outside points with bad
     // gray level
-    dot.initTracking(I);
+    vpDot2Display::initTracking(I, dot);
+    vpDot2Display::display(I, dot, vpColor::red);
     vpDisplay::flush(I);
 
     vpServo task;
@@ -280,6 +281,7 @@ int main(int argc, char **argv)
 
       // Does the blob tracking
       dot.track(I);
+      vpDot2Display::display(I, dot, vpColor::red);
       // Update the current x feature
       vpFeatureBuilder::create(s_x, cam, dot);
 

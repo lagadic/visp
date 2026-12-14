@@ -67,6 +67,7 @@
 #include <visp3/vs/vpServoDisplay.h>
 
 #include <visp3/blob/vpDot.h>
+#include <visp3/blob/vpDotDisplay.h>
 
 int main()
 {
@@ -115,10 +116,9 @@ int main()
     vpDot dot;
 
     dot.setMaxDotSize(0.30); // Max dot size is 30 % of the image size
-    // dot.setGraphics(true) ;
     dot.setComputeMoments(true);
     std::cout << "Click on an ellipse..." << std::endl;
-    dot.initTracking(I);
+    vpDotDisplay::initTracking(I, dot);
     vpImagePoint cog = dot.getCog();
     vpDisplay::displayCross(I, cog, 10, vpColor::blue);
     vpDisplay::flush(I);

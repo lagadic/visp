@@ -427,8 +427,7 @@ waiting for a mouse click in each blob to initialize the tracker. Then we comput
 \code
   for (unsigned int i = 0 ; i < 4 ; i++) {
     ...
-    dot[i].setGraphics(true);
-    dot[i].initTracking(I);
+    vpDot2Display::initTracking(I, dot[i]);
     vpDisplay::flush(I);
     vpFeatureBuilder::create(p[i], cam, dot[i].getCog());
     ...

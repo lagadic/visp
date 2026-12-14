@@ -44,6 +44,7 @@
 #include <visp3/core/vpTrackingException.h>
 #include <visp3/me/vpMe.h>
 #include <visp3/me/vpMeSite.h>
+#include <visp3/me/vpMeTrackerDisplay.h>
 
 BEGIN_VISP_NAMESPACE
 
@@ -206,23 +207,31 @@ vpMeSite *vpMeSite::getQueryList(const vpImage<unsigned char> &I, const int &ran
   double salpha = sin(m_alpha);
   double calpha = cos(m_alpha);
   int n = 0;
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   vpImagePoint ip;
+#else
+  (void)I;
+#endif
 
   for (int k = -range; k <= range; ++k) {
     double ii = m_ifloat + (k * salpha);
     double jj = m_jfloat + (k * calpha);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     // Display
     if ((m_selectDisplay == RANGE_RESULT) || (m_selectDisplay == RANGE)) {
       ip.set_i(ii);
       ip.set_j(jj);
       vpDisplay::displayCross(I, ip, 1, vpColor::yellow);
     }
+#endif
 
     // Copy parent's convolution
     vpMeSite pel;
     pel.init(ii, jj, m_alpha, m_convlt, m_mask_sign, m_contrastThreshold);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     pel.setDisplay(m_selectDisplay); // Display
+#endif
 
     // Add site to the query list
     list_query_pixels[n] = pel;
@@ -394,14 +403,18 @@ void vpMeSite::track(const vpImage<unsigned char> &I, const vpMe *me, const bool
     }
   }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   vpImagePoint ip;
+#endif
 
   if (max_rank >= 0) {
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     if ((m_selectDisplay == RANGE_RESULT) || (m_selectDisplay == RESULT)) {
       ip.set_i(list_query_pixels[max_rank].m_i);
       ip.set_j(list_query_pixels[max_rank].m_j);
       vpDisplay::displayPoint(I, ip, vpColor::red);
     }
+#endif
 
     list_query_pixels[max_rank].m_mask_sign = m_mask_sign;
     list_query_pixels[max_rank].m_index_prev = mask_index;
@@ -412,11 +425,13 @@ void vpMeSite::track(const vpImage<unsigned char> &I, const vpMe *me, const bool
   }
   else // none of the query sites is better than the threshold
   {
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     if ((m_selectDisplay == RANGE_RESULT) || (m_selectDisplay == RESULT)) {
       ip.set_i(list_query_pixels[0].m_i);
       ip.set_j(list_query_pixels[0].m_j);
       vpDisplay::displayPoint(I, ip, vpColor::green);
     }
+#endif
     m_normGradient = 0;
     if (std::fabs(contrast) > std::numeric_limits<double>::epsilon()) {
       m_state = CONTRAST; // contrast suppression
@@ -529,16 +544,19 @@ void vpMeSite::trackMultipleHypotheses(const vpImage<unsigned char> &I, const vp
   const vpMeSite &bestMatch = outputHypotheses[0];
 
   if (bestMatch.m_state != NO_SUPPRESSION) {
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     if ((m_selectDisplay == RANGE_RESULT) || (m_selectDisplay == RESULT)) {
-
       vpDisplay::displayPoint(I, bestMatch.m_i, bestMatch.m_j, vpColor::red);
     }
+#endif
     *this = outputHypotheses[0];
   }
   else {
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     if ((m_selectDisplay == RANGE_RESULT) || (m_selectDisplay == RESULT)) {
       vpDisplay::displayPoint(I, bestMatch.m_i, bestMatch.m_j, vpColor::green);
     }
+#endif
     m_normGradient = 0;
   }
 
@@ -555,60 +573,12 @@ void vpMeSite::display(const vpImage<vpRGBa> &I) const { vpMeSite::display(I, m_
 
 void vpMeSite::display(const vpImage<unsigned char> &I, const double &i, const double &j, const vpMeSiteState &state)
 {
-  const unsigned int crossSize = 3;
-  switch (state) {
-  case NO_SUPPRESSION:
-    vpDisplay::displayCross(I, vpImagePoint(i, j), crossSize, vpColor::green, 1);
-    break;
-
-  case CONTRAST:
-    vpDisplay::displayCross(I, vpImagePoint(i, j), crossSize, vpColor::blue, 1);
-    break;
-
-  case THRESHOLD:
-    vpDisplay::displayCross(I, vpImagePoint(i, j), crossSize, vpColor::purple, 1);
-    break;
-
-  case M_ESTIMATOR:
-    vpDisplay::displayCross(I, vpImagePoint(i, j), crossSize, vpColor::red, 1);
-    break;
-
-  case OUTSIDE_ROI_MASK:
-    vpDisplay::displayCross(I, vpImagePoint(i, j), crossSize, vpColor::cyan, 1);
-    break;
-
-  default:
-    vpDisplay::displayCross(I, vpImagePoint(i, j), crossSize, vpColor::yellow, 1);
-  }
+  vpMeTrackerDisplay::displayMeSite(I, i, j, state);
 }
 
 void vpMeSite::display(const vpImage<vpRGBa> &I, const double &i, const double &j, const vpMeSiteState &state)
 {
-  const unsigned int cross_size = 3;
-  switch (state) {
-  case NO_SUPPRESSION:
-    vpDisplay::displayCross(I, vpImagePoint(i, j), cross_size, vpColor::green, 1);
-    break;
-
-  case CONTRAST:
-    vpDisplay::displayCross(I, vpImagePoint(i, j), cross_size, vpColor::blue, 1);
-    break;
-
-  case THRESHOLD:
-    vpDisplay::displayCross(I, vpImagePoint(i, j), cross_size, vpColor::purple, 1);
-    break;
-
-  case M_ESTIMATOR:
-    vpDisplay::displayCross(I, vpImagePoint(i, j), cross_size, vpColor::red, 1);
-    break;
-
-  case OUTSIDE_ROI_MASK:
-    vpDisplay::displayCross(I, vpImagePoint(i, j), cross_size, vpColor::cyan, 1);
-    break;
-
-  default:
-    vpDisplay::displayCross(I, vpImagePoint(i, j), cross_size, vpColor::yellow, 1);
-  }
+  vpMeTrackerDisplay::displayMeSite(I, i, j, state);
 }
 
 VISP_EXPORT std::ostream &operator<<(std::ostream &os, vpMeSite &me_site)

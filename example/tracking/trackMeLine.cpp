@@ -51,6 +51,7 @@
 #include <visp3/io/vpVideoReader.h>
 #include <visp3/io/vpVideoWriter.h>
 #include <visp3/me/vpMeLine.h>
+#include <visp3/me/vpMeLineDisplay.h>
 #include <visp3/visual_features/vpFeatureBuilder.h>
 #include <visp3/visual_features/vpFeatureLine.h>
 
@@ -446,7 +447,6 @@ int main(int argc, const char **argv)
     }
 
     me_line.setMe(&me);
-    me_line.setDisplay(vpMeSite::RANGE_RESULT);
 
     std::cout << "Input video settings" << std::endl;
     std::cout << "  Name          : " << g.getFrameName() << std::endl;
@@ -467,7 +467,7 @@ int main(int argc, const char **argv)
     }
 
     if (opt_display && opt_click_allowed) {
-      me_line.initTracking(I);
+      vpMeLineDisplay::initTracking(I, me_line);
     }
     else {
       vpImagePoint ip1, ip2;
@@ -477,10 +477,16 @@ int main(int argc, const char **argv)
       ip2.set_j(211);
       me_line.initTracking(I, ip1, ip2);
     }
+    if (opt_display) {
+      // Display the search range around the moving-edges before tracking
+      vpMeLineDisplay::displayMeSitesRange(I, me_line);
+    }
     me_line.track(I);
 
     if (opt_display) {
-      me_line.display(I, vpColor::green);
+      vpMeLineDisplay::display(I, me_line, vpColor::green);
+      vpMeLineDisplay::displayMeSitesResult(I, me_line);
+      vpMeLineDisplay::displayCandidateSites(I, me_line);
       vpDisplay::flush(I);
     }
     if (opt_display && opt_click_allowed) {
@@ -523,6 +529,10 @@ int main(int argc, const char **argv)
         }
       }
 
+      if (opt_display) {
+        // Display the search range around the moving-edges before tracking
+        vpMeLineDisplay::displayMeSitesRange(I, me_line);
+      }
       me_line.track(I);
 
       vpFeatureBuilder::create(fe_line, cam, me_line);
@@ -533,7 +543,9 @@ int main(int argc, const char **argv)
       }
 
       if (opt_display) {
-        me_line.display(I, vpColor::green, thickness);
+        vpMeLineDisplay::display(I, me_line, vpColor::green, thickness);
+        vpMeLineDisplay::displayMeSitesResult(I, me_line);
+        vpMeLineDisplay::displayCandidateSites(I, me_line);
         vpDisplay::flush(I);
         if (opt_click_allowed) {
           vpMouseButton::vpMouseButtonType button;

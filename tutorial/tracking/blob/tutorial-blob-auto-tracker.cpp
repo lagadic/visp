@@ -1,6 +1,7 @@
 //! \example tutorial-blob-auto-tracker.cpp
 #include <visp3/core/vpConfig.h>
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/io/vpImageIo.h>
 
@@ -40,9 +41,7 @@ int main()
     //! [Learn]
     if (learn) {
       // Learn the characteristics of the blob to auto detect
-      blob.setGraphics(true);
-      blob.setGraphicsThickness(1);
-      blob.initTracking(I);
+      vpDot2Display::initTracking(I, blob);
       blob.track(I);
       std::cout << "Blob characteristics: " << std::endl;
       std::cout << " width : " << blob.getWidth() << std::endl;
@@ -93,9 +92,8 @@ int main()
 
       //! [Display]
       for (std::list<vpDot2>::iterator it = blob_list.begin(); it != blob_list.end(); ++it) {
-        (*it).setGraphics(true);
-        (*it).setGraphicsThickness(3);
         (*it).track(I);
+        vpDot2Display::display(I, *it, vpColor::red, 3);
       }
       //! [Display]
 

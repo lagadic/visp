@@ -436,6 +436,7 @@ public:
               std::vector<vpHomogeneousMatrix> &cMo_vec, std::vector<vpHomogeneousMatrix> *cMo_vec2 = nullptr,
               std::vector<double> *projErrors = nullptr, std::vector<double> *projErrors2 = nullptr);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   void displayFrames(const vpImage<unsigned char> &I, const std::vector<vpHomogeneousMatrix> &cMo_vec,
                      const vpCameraParameters &cam, double size, const vpColor &color, unsigned int thickness = 1) const;
   void displayFrames(const vpImage<vpRGBa> &I, const std::vector<vpHomogeneousMatrix> &cMo_vec,
@@ -445,6 +446,7 @@ public:
                    const vpColor &color = vpColor::none, unsigned int thickness = 1) const;
   void displayTags(const vpImage<vpRGBa> &I, const std::vector<std::vector<vpImagePoint> > &tagsCorners,
                    const vpColor &color = vpColor::none, unsigned int thickness = 1) const;
+#endif
 
   float getAprilTagDecisionMarginThreshold() const;
   inline vpAprilTagFamily getAprilTagFamily() const
@@ -485,14 +487,21 @@ public:
   void setAprilTagRefineEdges(bool refineEdges);
 
 
-  /*! Allow to enable the display of overlay tag information in the windows
-   * (vpDisplay) associated to the input image. */
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
+  /*!
+   * Allow to enable the display of overlay tag information in the windows
+   * (vpDisplay) associated to the input image during the detection.
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpDetectorAprilTagDisplay::displayTags() after the detection, that is always available.
+   */
   inline void setDisplayTag(bool display, const vpColor &color = vpColor::none, unsigned int thickness = 2)
   {
     m_displayTag = display;
     m_displayTagColor = color;
     m_displayTagThickness = thickness;
   }
+#endif
 
   inline friend void swap(vpDetectorAprilTag &o1, vpDetectorAprilTag &o2)
   {

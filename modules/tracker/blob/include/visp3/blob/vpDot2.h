@@ -122,6 +122,12 @@ BEGIN_VISP_NAMESPACE
  *
  * \include tutorial-blob-auto-tracker.cpp
  *
+ * \note The display(), the initTracking() by user click, defineDots() and trackAndDisplay() functions are only
+ * available when ViSP is built with the display embedded in the trackers (CMake option `BUILD_EMBEDDED_DISPLAY=ON`,
+ * meaning that `VISP_BUILD_EMBEDDED_DISPLAY` macro is defined in vpConfig.h). The same applies to setGraphics() that
+ * allows to display the dot during the tracking. Use rather vpDot2Display that is always available.
+ *
+ * \sa vpDot2Display
 */
 class VISP_EXPORT vpDot2 : public vpTracker
 {
@@ -130,10 +136,14 @@ public:
   VP_EXPLICIT vpDot2(const vpImagePoint &ip);
   vpDot2(const vpDot2 &twinDot);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
+  // Only available when ViSP is built with VISP_BUILD_EMBEDDED_DISPLAY. Use rather vpDot2Display::defineDots()
   static vpMatrix defineDots(vpDot2 dot[], const unsigned int &n, const std::string &dotFile, vpImage<unsigned char> &I,
                              vpColor col = vpColor::blue, bool trackDot = true);
 
+  // Only available when ViSP is built with VISP_BUILD_EMBEDDED_DISPLAY. Use rather vpDot2Display::display()
   void display(const vpImage<unsigned char> &I, vpColor color = vpColor::red, unsigned int thickness = 1) const;
+#endif
 
   /*!
    * Gets the second order normalized centered moment \f$ n_{ij} \f$
@@ -181,6 +191,13 @@ public:
    * \return The coordinates of the center of gravity.
    */
   inline vpImagePoint getCog() const { return m_cog; }
+
+  /*!
+   * Return the area of the image in which the dot is searched, as set with setArea() or by searchDotsInArea().
+   *
+   * \sa vpDot2Display::displaySearchArea()
+   */
+  inline vpRect getSearchArea() const { return m_area; }
 
   double getDistance(const vpDot2 &distantDot) const;
   /*!
@@ -242,7 +259,10 @@ public:
   double getSizePrecision() const;
   double getWidth() const;
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
+  // Only available when ViSP is built with VISP_BUILD_EMBEDDED_DISPLAY. Use rather vpDot2Display::initTracking()
   void initTracking(const vpImage<unsigned char> &I, unsigned int size = 0);
+#endif
   void initTracking(const vpImage<unsigned char> &I, const vpImagePoint &ip, unsigned int size = 0);
   void initTracking(const vpImage<unsigned char> &I, const vpImagePoint &ip, unsigned int gray_lvl_min,
                     unsigned int gray_lvl_max, unsigned int size = 0);
@@ -304,6 +324,7 @@ public:
 
   void setEllipsoidShapePrecision(const double &ellipsoidShapePrecision);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
    * Activates the display of the border of the dot during the tracking.
    * The default thickness of the overlayed drawings can be modified using
@@ -314,6 +335,9 @@ public:
    *
    * \param activate If true, the border of the dot will be painted. false to
    * turn off border painting.
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpDot2Display::display() after the tracking, that is always available.
    *
    * \sa setGraphicsThickness()
    */
@@ -326,6 +350,7 @@ public:
    * \sa setGraphics()
    */
   void setGraphicsThickness(unsigned int thickness) { m_thickness = thickness; }
+#endif
 
   /*!
    * Set the color level of the dot to search a dot in a region of interest. This
@@ -376,15 +401,19 @@ public:
   void track(const vpImage<unsigned char> &I, bool canMakeTheWindowGrow = true);
   void track(const vpImage<unsigned char> &I, vpImagePoint &cog, bool canMakeTheWindowGrow = true);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
+  // Only available when ViSP is built with VISP_BUILD_EMBEDDED_DISPLAY. Use rather vpDot2Display::trackAndDisplay()
   static void trackAndDisplay(vpDot2 dot[], const unsigned int &n, vpImage<unsigned char> &I,
                               std::vector<vpImagePoint> &cogs, vpImagePoint *cogStar = nullptr);
 
   // Static funtions
+  // Only available when ViSP is built with VISP_BUILD_EMBEDDED_DISPLAY. Use rather vpDot2Display::display()
   static void display(const vpImage<unsigned char> &I, const vpImagePoint &cog,
                       const std::list<vpImagePoint> &edges_list, vpColor color = vpColor::red,
                       unsigned int thickness = 1);
   static void display(const vpImage<vpRGBa> &I, const vpImagePoint &cog, const std::list<vpImagePoint> &edges_list,
                       vpColor color = vpColor::red, unsigned int thickness = 1);
+#endif
 
 #ifdef VISP_BUILD_DEPRECATED_FUNCTIONS
 public:

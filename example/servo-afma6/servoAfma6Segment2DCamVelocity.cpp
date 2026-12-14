@@ -48,6 +48,7 @@
 #if (defined(VISP_HAVE_AFMA6) && defined(VISP_HAVE_REALSENSE2))
 
 #include <visp3/blob/vpDot.h>
+#include <visp3/blob/vpDotDisplay.h>
 #include <visp3/core/vpDisplay.h>
 #include <visp3/core/vpException.h>
 #include <visp3/core/vpHomogeneousMatrix.h>
@@ -148,7 +149,7 @@ int main()
 
     for (std::vector<vpDot>::iterator i = dot.begin(); i != dot.end(); ++i) {
       std::cout << "Click on a dot..." << std::endl;
-      i->initTracking(I);
+      vpDotDisplay::initTracking(I, *i);
       cog = i->getCog();
       vpDisplay::displayCross(I, cog, 10, vpColor::blue);
       vpDisplay::flush(I);

@@ -54,6 +54,7 @@
 #include <visp3/io/vpImageIo.h>
 #include <visp3/io/vpParseArgv.h>
 #include <visp3/me/vpMeEllipse.h>
+#include <visp3/me/vpMeEllipseDisplay.h>
 
 // List of allowed command line options
 #define GETOPTARGS "cdi:h"
@@ -283,11 +284,10 @@ int main(int argc, const char **argv)
     me.setThreshold(20);
 
     E1.setMe(&me);
-    E1.setDisplay(vpMeSite::RANGE_RESULT);
     // If click is allowed, wait for a mouse click to select the points
     // on the ellipse
     if (opt_display && opt_click_allowed) {
-      E1.initTracking(I);
+      vpMeEllipseDisplay::initTracking(I, E1);
     }
     else {
       // Create a list of points to automate the test
@@ -302,14 +302,20 @@ int main(int argc, const char **argv)
     }
 
     if (opt_display) {
-      E1.display(I, vpColor::green);
+      vpMeEllipseDisplay::display(I, E1, vpColor::green);
       vpDisplay::flush(I);
     }
 
     std::cout << "Sample step: " << E1.getMe()->getSampleStep() << std::endl;
     std::cout << "Tracking on image: " << filename << std::endl;
+    if (opt_display) {
+      // Display the search range around the moving-edges before tracking
+      vpMeEllipseDisplay::displayMeSitesRange(I, E1);
+    }
     E1.track(I);
     if (opt_display) {
+      vpMeEllipseDisplay::displayMeSitesResult(I, E1);
+      vpMeEllipseDisplay::displayCandidateSites(I, E1);
       vpDisplay::flush(I);
     }
 

@@ -3,6 +3,7 @@
 #include <visp3/core/vpSerial.h>
 #include <visp3/core/vpXmlParserCamera.h>
 #include <visp3/detection/vpDetectorAprilTag.h>
+#include <visp3/detection/vpDetectorAprilTagDisplay.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/io/vpImageIo.h>
 #include <visp3/robot/vpUnicycle.h>
@@ -274,7 +275,6 @@ int main(int argc, const char **argv)
     detector.setAprilTagQuadDecimate(opt_tag_quad_decimate);
     detector.setAprilTagPoseEstimationMethod(opt_tag_pose_estimation_method);
     detector.setAprilTagNbThreads(opt_tag_nThreads);
-    detector.setDisplayTag(display_tag);
     detector.setAprilTagDecisionMarginThreshold(opt_tag_decision_margin_threshold);
     detector.setAprilTagHammingDistanceThreshold(opt_tag_hamming_distance_threshold);
 
@@ -334,6 +334,9 @@ int main(int argc, const char **argv)
       double t = vpTime::measureTimeMs();
       std::vector<vpHomogeneousMatrix> cMo_vec;
       detector.detect(I, opt_tag_size, cam, cMo_vec);
+      if (display_tag) {
+        vpDetectorAprilTagDisplay::displayTags(I, detector.getTagsCorners(), vpColor::none, 2);
+      }
 
       t = vpTime::measureTimeMs() - t;
       time_vec.push_back(t);

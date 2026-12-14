@@ -44,6 +44,7 @@
 
 #include <visp3/ar/vpAROgre.h>
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/core/vpDebug.h>
 #include <visp3/core/vpImagePoint.h>
 #include <visp3/core/vpIoTools.h>
@@ -195,15 +196,6 @@ void computeInitialPose(vpCameraParameters *mcam, vpImage<unsigned char> &I, vpP
 #endif
   }
 
-  for (unsigned int i = 0; i < 4; ++i) {
-    if (opt_display) {
-      md[i].setGraphics(true);
-    }
-    else {
-      md[i].setGraphics(false);
-    }
-  }
-
   if (opt_display) {
     // Display size is automatically defined by the image (I) size
     display->init(I, 100, 100, "Preliminary Pose Calculation");
@@ -236,17 +228,11 @@ void computeInitialPose(vpCameraParameters *mcam, vpImage<unsigned char> &I, vpP
   }
 
   for (unsigned int i = 0; i < 4; ++i) {
-    // by using setGraphics, we request to see the edges of the dot
-    // in red on the screen.
-    // It uses the overlay image plane.
-    // The default of this setting is that it is time consuming
-
-    md[i].setGraphics(true);
     md[i].setGrayLevelPrecision(0.7);
     md[i].setSizePrecision(0.5);
 
     for (unsigned int j = 0; j < i; j++)
-      md[j].display(I);
+      vpDot2Display::display(I, md[j]);
 
     // flush the display buffer
     if (opt_display) {
@@ -254,7 +240,7 @@ void computeInitialPose(vpCameraParameters *mcam, vpImage<unsigned char> &I, vpP
     }
     try {
       if (opt_click_allowed && opt_display) {
-        md[i].initTracking(I);
+        vpDot2Display::initTracking(I, md[i]);
         // std::cout << "click " << i << " " << md[i] << std::endl;
       }
       else {
@@ -273,7 +259,7 @@ void computeInitialPose(vpCameraParameters *mcam, vpImage<unsigned char> &I, vpP
     //    occurs. The threshold can be modified using the
     //    setNbMaxPoint(int) method
     if (opt_display) {
-      md[i].display(I);
+      vpDot2Display::display(I, md[i]);
       // flush the display buffer
       vpDisplay::flush(I);
     }
@@ -532,6 +518,7 @@ int main(int argc, const char **argv)
       for (int i = 0; i < 4; ++i) {
         // track the point
         md[i].track(I, mcog[i]);
+        vpDot2Display::display(I, md[i], vpColor::red);
         md[i].setGrayLevelPrecision(0.90);
         // pixel->meter conversion
         {

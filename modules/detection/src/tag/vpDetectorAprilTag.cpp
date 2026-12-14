@@ -81,6 +81,7 @@ extern "C" {
 #include <visp3/core/vpPixelMeterConversion.h>
 #include <visp3/core/vpPoint.h>
 #include <visp3/detection/vpDetectorAprilTag.h>
+#include <visp3/detection/vpDetectorAprilTagDisplay.h>
 #include <visp3/vision/vpPose.h>
 
 
@@ -782,6 +783,11 @@ public:
               std::vector<vpHomogeneousMatrix> *cMo_vec2, std::vector<double> *projErrors,
               std::vector<double> *projErrors2)
   {
+#if !defined(VISP_BUILD_EMBEDDED_DISPLAY)
+    (void)displayTag;
+    (void)color;
+    (void)thickness;
+#endif
 #if !defined(VISP_HAVE_APRILTAG_BIG_FAMILY)
     if ((m_tagFamily == TAG_CIRCLE49h12) || (m_tagFamily == TAG_CUSTOM48h12) || (m_tagFamily == TAG_STANDARD41h12) ||
         (m_tagFamily == TAG_STANDARD52h13)) {
@@ -841,6 +847,7 @@ public:
       m_tagsDecisionMargin.push_back(det->decision_margin);
       m_tagsHammingDistance.push_back(det->hamming);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
       if (displayTag) {
         vpColor Ox = (color == vpColor::none) ? vpColor::red : color;
         vpColor Oy = (color == vpColor::none) ? vpColor::green : color;
@@ -857,6 +864,7 @@ public:
         vpDisplay::displayLine(I, static_cast<int>(det->p[polyId2][1]), static_cast<int>(det->p[polyId2][0]),
             static_cast<int>(det->p[polyId3][1]), static_cast<int>(det->p[polyId3][0]), Oy2, thickness);
       }
+#endif
 
       if (computePose) {
         vpHomogeneousMatrix cMo, cMo2;
@@ -879,94 +887,6 @@ public:
     }
 
     return detected;
-  }
-
-  void displayFrames(const vpImage<unsigned char> &I, const std::vector<vpHomogeneousMatrix> &cMo_vec,
-                     const vpCameraParameters &cam, double size, const vpColor &color, unsigned int thickness) const
-  {
-    size_t cmo_vec_size = cMo_vec.size();
-    for (size_t i = 0; i < cmo_vec_size; ++i) {
-      const vpHomogeneousMatrix &cMo = cMo_vec[i];
-      vpDisplay::displayFrame(I, cMo, cam, size, color, thickness);
-    }
-  }
-
-  void displayFrames(const vpImage<vpRGBa> &I, const std::vector<vpHomogeneousMatrix> &cMo_vec,
-                     const vpCameraParameters &cam, double size, const vpColor &color, unsigned int thickness) const
-  {
-    size_t cmo_vec_size = cMo_vec.size();
-    for (size_t i = 0; i < cmo_vec_size; ++i) {
-      const vpHomogeneousMatrix &cMo = cMo_vec[i];
-      vpDisplay::displayFrame(I, cMo, cam, size, color, thickness);
-    }
-  }
-
-  void displayTags(const vpImage<unsigned char> &I, const std::vector<std::vector<vpImagePoint> > &tagsCorners,
-                   const vpColor &color, unsigned int thickness) const
-  {
-    size_t tagscorners_size = tagsCorners.size();
-    for (size_t i = 0; i < tagscorners_size; ++i) {
-      const vpColor Ox = (color == vpColor::none) ? vpColor::red : color;
-      const vpColor Oy = (color == vpColor::none) ? vpColor::green : color;
-      const vpColor Ox2 = (color == vpColor::none) ? vpColor::yellow : color;
-      const vpColor Oy2 = (color == vpColor::none) ? vpColor::blue : color;
-
-      const std::vector<vpImagePoint> &corners = tagsCorners[i];
-      assert(corners.size() == 4);
-      const unsigned int cornerId0 = 0, cornerId1 = 1, cornerId2 = 2, cornerId3 = 3;
-      // The red square drawn around corner 0 is 1/8 of the tag side, but never smaller than min_rect_size pixels,
-      // otherwise it is barely visible on small tags
-      const unsigned int min_rect_size = 10;
-      const double line0_length_8 = vpImagePoint::distance(corners[cornerId0], corners[cornerId1]) / 8;
-      unsigned int rect_size = static_cast<unsigned int>(line0_length_8);
-      if (rect_size < min_rect_size) {
-        rect_size = min_rect_size;
-      }
-      vpDisplay::displayRectangle(I, corners[cornerId0], 0, rect_size, rect_size, vpColor::red, thickness);
-
-      vpDisplay::displayLine(I, static_cast<int>(corners[cornerId0].get_i()), static_cast<int>(corners[cornerId0].get_j()),
-          static_cast<int>(corners[cornerId1].get_i()), static_cast<int>(corners[cornerId1].get_j()), Ox, thickness);
-      vpDisplay::displayLine(I, static_cast<int>(corners[cornerId0].get_i()), static_cast<int>(corners[cornerId0].get_j()),
-          static_cast<int>(corners[cornerId3].get_i()), static_cast<int>(corners[cornerId3].get_j()), Oy, thickness);
-      vpDisplay::displayLine(I, static_cast<int>(corners[cornerId1].get_i()), static_cast<int>(corners[cornerId1].get_j()),
-          static_cast<int>(corners[cornerId2].get_i()), static_cast<int>(corners[cornerId2].get_j()), Ox2, thickness);
-      vpDisplay::displayLine(I, static_cast<int>(corners[cornerId2].get_i()), static_cast<int>(corners[cornerId2].get_j()),
-          static_cast<int>(corners[cornerId3].get_i()), static_cast<int>(corners[cornerId3].get_j()), Oy2, thickness);
-    }
-  }
-
-  void displayTags(const vpImage<vpRGBa> &I, const std::vector<std::vector<vpImagePoint> > &tagsCorners,
-                   const vpColor &color, unsigned int thickness) const
-  {
-    size_t tagscorners_size = tagsCorners.size();
-    for (size_t i = 0; i < tagscorners_size; ++i) {
-      const vpColor Ox = (color == vpColor::none) ? vpColor::red : color;
-      const vpColor Oy = (color == vpColor::none) ? vpColor::green : color;
-      const vpColor Ox2 = (color == vpColor::none) ? vpColor::yellow : color;
-      const vpColor Oy2 = (color == vpColor::none) ? vpColor::blue : color;
-
-      const std::vector<vpImagePoint> &corners = tagsCorners[i];
-      assert(corners.size() == 4);
-      const unsigned int cornerId0 = 0, cornerId1 = 1, cornerId2 = 2, cornerId3 = 3;
-      // The red square drawn around corner 0 is 1/8 of the tag side, but never smaller than min_rect_size pixels,
-      // otherwise it is barely visible on small tags
-      const unsigned int min_rect_size = 10;
-      const double line0_length_8 = vpImagePoint::distance(corners[cornerId0], corners[cornerId1]) / 8;
-      unsigned int rect_size = static_cast<unsigned int>(line0_length_8);
-      if (rect_size < min_rect_size) {
-        rect_size = min_rect_size;
-      }
-      vpDisplay::displayRectangle(I, corners[cornerId0], 0, rect_size, rect_size, vpColor::red, thickness);
-
-      vpDisplay::displayLine(I, static_cast<int>(corners[cornerId0].get_i()), static_cast<int>(corners[cornerId0].get_j()),
-          static_cast<int>(corners[cornerId1].get_i()), static_cast<int>(corners[cornerId1].get_j()), Ox, thickness);
-      vpDisplay::displayLine(I, static_cast<int>(corners[cornerId0].get_i()), static_cast<int>(corners[cornerId0].get_j()),
-          static_cast<int>(corners[cornerId3].get_i()), static_cast<int>(corners[cornerId3].get_j()), Oy, thickness);
-      vpDisplay::displayLine(I, static_cast<int>(corners[cornerId1].get_i()), static_cast<int>(corners[cornerId1].get_j()),
-          static_cast<int>(corners[cornerId2].get_i()), static_cast<int>(corners[cornerId2].get_j()), Ox2, thickness);
-      vpDisplay::displayLine(I, static_cast<int>(corners[cornerId2].get_i()), static_cast<int>(corners[cornerId2].get_j()),
-          static_cast<int>(corners[cornerId3].get_i()), static_cast<int>(corners[cornerId3].get_j()), Oy2, thickness);
-    }
   }
 
   /*!
@@ -1717,7 +1637,9 @@ void from_json(const nlohmann::json &j, vpDetectorAprilTag &detector)
     bool displayTag = displayTagParams.value("status", detector.m_displayTag);
     vpColor color = vpColor::colorFromString(displayTagParams.value("color", vpColor::colorToString(detector.m_displayTagColor)));
     auto thickness = displayTagParams.value("thickness", detector.m_displayTagThickness);
-    detector.setDisplayTag(displayTag, color, thickness);
+    detector.m_displayTag = displayTag;
+    detector.m_displayTagColor = color;
+    detector.m_displayTagThickness = thickness;
   }
   detector.setTimeout(j.value("timeout", detector.m_timeout_ms));
   detector.setZAlignedWithCameraAxis(j.value("z_aligned_with_camera_axis", zAxis));
@@ -1807,20 +1729,24 @@ bool vpDetectorAprilTag::detect(const vpImage<unsigned char> &I, double tagSize,
   return detected;
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Display the tag frames on a grayscale image.
 
   \param[in] I : The image.
   \param[in] cMo_vec : The vector of computed tag poses.
   \param[in] cam : Camera intrinsic parameters.
-  \param[out] size : Size of the frame.
-  \param[out] color : The desired color, if none the X-axis is red, the Y-axis green and the Z-axis blue.
-  \param[out] thickness : The thickness of the lines.
+  \param[in] size : Size of the frame.
+  \param[in] color : The desired color, if none the X-axis is red, the Y-axis green and the Z-axis blue.
+  \param[in] thickness : The thickness of the lines.
+
+  \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+  Use rather the corresponding vpDetectorAprilTagDisplay function, that is always available.
  */
 void vpDetectorAprilTag::displayFrames(const vpImage<unsigned char> &I, const std::vector<vpHomogeneousMatrix> &cMo_vec,
                                        const vpCameraParameters &cam, double size, const vpColor &color, unsigned int thickness) const
 {
-  m_impl->displayFrames(I, cMo_vec, cam, size, color, thickness);
+  vpDetectorAprilTagDisplay::displayFrames(I, cMo_vec, cam, size, color, thickness);
 }
 
 /*!
@@ -1829,14 +1755,17 @@ void vpDetectorAprilTag::displayFrames(const vpImage<unsigned char> &I, const st
   \param[in] I : The image.
   \param[in] cMo_vec : The vector of computed tag poses.
   \param[in] cam : Camera intrinsic parameters.
-  \param[out] size : Size of the frame.
-  \param[out] color : The desired color, if none the X-axis is red, the Y-axis green and the Z-axis blue.
-  \param[out] thickness : The thickness of the lines.
+  \param[in] size : Size of the frame.
+  \param[in] color : The desired color, if none the X-axis is red, the Y-axis green and the Z-axis blue.
+  \param[in] thickness : The thickness of the lines.
+
+  \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+  Use rather the corresponding vpDetectorAprilTagDisplay function, that is always available.
  */
 void vpDetectorAprilTag::displayFrames(const vpImage<vpRGBa> &I, const std::vector<vpHomogeneousMatrix> &cMo_vec,
                                        const vpCameraParameters &cam, double size, const vpColor &color, unsigned int thickness) const
 {
-  m_impl->displayFrames(I, cMo_vec, cam, size, color, thickness);
+  vpDetectorAprilTagDisplay::displayFrames(I, cMo_vec, cam, size, color, thickness);
 }
 
 /*!
@@ -1844,13 +1773,16 @@ void vpDetectorAprilTag::displayFrames(const vpImage<vpRGBa> &I, const std::vect
 
   \param[in] I : The image.
   \param[in] tagsCorners : The vector of tag contours.
-  \param[out] color : The desired color, if none RGBY colors are used.
-  \param[out] thickness : The thickness of the lines.
+  \param[in] color : The desired color, if none RGBY colors are used.
+  \param[in] thickness : The thickness of the lines.
+
+  \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+  Use rather the corresponding vpDetectorAprilTagDisplay function, that is always available.
  */
 void vpDetectorAprilTag::displayTags(const vpImage<unsigned char> &I, const std::vector<std::vector<vpImagePoint> > &tagsCorners,
                                      const vpColor &color, unsigned int thickness) const
 {
-  m_impl->displayTags(I, tagsCorners, color, thickness);
+  vpDetectorAprilTagDisplay::displayTags(I, tagsCorners, color, thickness);
 }
 
 /*!
@@ -1858,14 +1790,18 @@ void vpDetectorAprilTag::displayTags(const vpImage<unsigned char> &I, const std:
 
   \param[in] I : The image.
   \param[in] tagsCorners : The vector of tag contours.
-  \param[out] color : The desired color, if none RGBY colors are used.
-  \param[out] thickness : The thickness of the lines.
+  \param[in] color : The desired color, if none RGBY colors are used.
+  \param[in] thickness : The thickness of the lines.
+
+  \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+  Use rather the corresponding vpDetectorAprilTagDisplay function, that is always available.
  */
 void vpDetectorAprilTag::displayTags(const vpImage<vpRGBa> &I, const std::vector<std::vector<vpImagePoint> > &tagsCorners,
                                      const vpColor &color, unsigned int thickness) const
 {
-  m_impl->displayTags(I, tagsCorners, color, thickness);
+  vpDetectorAprilTagDisplay::displayTags(I, tagsCorners, color, thickness);
 }
+#endif
 
 /*!
   Get the pose of a tag depending on its size and camera parameters.

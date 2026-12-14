@@ -43,6 +43,7 @@
 
 #include <iostream>
 #include <visp3/blob/vpDot.h>
+#include <visp3/blob/vpDotDisplay.h>
 #include <visp3/core/vpCameraParameters.h>
 #include <visp3/core/vpConfig.h>
 #include <visp3/core/vpDebug.h>
@@ -107,9 +108,9 @@ int main()
     vpDot dot[4];
     vpImagePoint cog;
     for (int i = 0; i < 4; i++) {
-      dot[i].setGraphics(true); // to display the tracking results
       std::cout << "Click on dot " << i << std::endl;
-      dot[i].initTracking(I);
+      vpDotDisplay::initTracking(I, dot[i]);
+      vpDotDisplay::display(I, dot[i], vpColor::red);
       // The tracker computes the sub-pixels coordinates in the image
       // i ----> u
       // |

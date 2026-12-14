@@ -2,6 +2,7 @@
 #include <visp3/core/vpConfig.h>
 //! [Include]
 #include <visp3/detection/vpDetectorAprilTag.h>
+#include <visp3/detection/vpDetectorAprilTagDisplay.h>
 //! [Include]
 #include <visp3/core/vpXmlParserCamera.h>
 #include <visp3/gui/vpDisplayFactory.h>
@@ -289,7 +290,6 @@ int main(int argc, const char **argv)
     detector.setAprilTagQuadDecimate(opt_tag_quad_decimate);
     detector.setAprilTagPoseEstimationMethod(opt_tag_pose_estimation_method);
     detector.setAprilTagNbThreads(opt_tag_nThreads);
-    detector.setDisplayTag(opt_display_tag, opt_color_id < 0 ? vpColor::none : vpColor::getColor(static_cast<unsigned int>(opt_color_id)), opt_thickness);
     detector.setZAlignedWithCameraAxis(opt_tag_z_align_frame);
     detector.setAprilTagDecisionMarginThreshold(opt_tag_decision_margin_threshold);
     detector.setAprilTagHammingDistanceThreshold(opt_tag_hamming_distance_threshold);
@@ -302,6 +302,11 @@ int main(int argc, const char **argv)
     std::vector<vpHomogeneousMatrix> cMo_vec;
     detector.detect(I, opt_tag_size, cam, cMo_vec);
     //! [Detect and compute pose]
+    if (opt_display_tag) {
+      const vpColor tag_color = (opt_color_id < 0) ? vpColor::none
+        : vpColor::getColor(static_cast<unsigned int>(opt_color_id));
+      vpDetectorAprilTagDisplay::displayTags(I, detector.getTagsCorners(), tag_color, opt_thickness);
+    }
     t = vpTime::measureTimeMs() - t;
 
     std::stringstream ss;
@@ -378,8 +383,8 @@ int main(int argc, const char **argv)
 
     // Display frames and tags
     std::vector<std::vector<vpImagePoint> > tagsCorners = detector.getTagsCorners();
-    detector.displayTags(I_color, tagsCorners, vpColor::none, 3);
-    detector.displayFrames(I_color, cMo_vec, cam, opt_tag_size / 2, vpColor::none, 3);
+    vpDetectorAprilTagDisplay::displayTags(I_color, tagsCorners, vpColor::none, 3);
+    vpDetectorAprilTagDisplay::displayFrames(I_color, cMo_vec, cam, opt_tag_size / 2, vpColor::none, 3);
 
     vpDisplay::displayText(I_color, 20, 20, "Click to quit.", vpColor::red);
     vpDisplay::flush(I_color);

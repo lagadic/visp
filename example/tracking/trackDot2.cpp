@@ -43,6 +43,7 @@
 #if defined(VISP_HAVE_MODULE_BLOB) && defined(VISP_HAVE_DISPLAY)
 
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/core/vpImage.h>
 #include <visp3/core/vpImagePoint.h>
 #include <visp3/core/vpIoTools.h>
@@ -348,18 +349,6 @@ int main(int argc, const char **argv)
     vpDot2 d;
     vpImagePoint cog;
 
-    if (opt_display) {
-      // by using setGraphics, we request to see the all the pixel of the dot
-      // in green on the screen.
-      // It uses the overlay image plane.
-      // The default of this setting is that it is time consuming
-
-      d.setGraphics(true);
-    }
-    else {
-
-      d.setGraphics(false);
-    }
     // We want to track an ellipsoid shape. If you want to track a non
     // ellipsoid object, use d.setEllipsoidShape(0); we also request to
     // compute the dot moment m00, m10, m01, m11, m20, m02
@@ -374,7 +363,7 @@ int main(int argc, const char **argv)
 
     if (opt_display && opt_click_allowed) {
       std::cout << "Click on a dot to track it." << std::endl;
-      d.initTracking(I);
+      vpDot2Display::initTracking(I, d);
     }
     else {
       vpImagePoint ip;

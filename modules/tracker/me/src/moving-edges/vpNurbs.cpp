@@ -596,10 +596,33 @@ void vpNurbs::globalCurveApprox(std::vector<vpImagePoint> &l_crossingPoints, uns
                                 std::vector<double> &l_knots, std::vector<vpImagePoint> &l_controlPoints,
                                 std::vector<double> &l_weights)
 {
+  const size_t nbCrossingPoints = l_crossingPoints.size();
+  const size_t minNbCrossingPoints = 2;
+  if (nbCrossingPoints < minNbCrossingPoints) {
+    throw(vpException(vpException::dimensionError,
+                      "Cannot approximate a NURBS from %d data points: at least 2 points are required",
+                      static_cast<int>(nbCrossingPoints)));
+  }
+  if (l_p == 0) {
+    throw(vpException(vpException::badValue, "Bad degree of the NURBS basis functions"));
+  }
+  if (l_n < l_p) {
+    throw(vpException(vpException::badValue,
+                      "Cannot approximate a NURBS: the number of control points parameter (%d) should be greater or "
+                      "equal to the degree of the basis functions (%d)",
+                      l_n, l_p));
+  }
+  if (static_cast<size_t>(l_n) > nbCrossingPoints) {
+    throw(vpException(vpException::dimensionError,
+                      "Cannot approximate a NURBS: the number of control points parameter (%d) should be lower or "
+                      "equal to the number of data points (%d)",
+                      l_n, static_cast<int>(nbCrossingPoints)));
+  }
+
   l_knots.clear();
   l_controlPoints.clear();
   l_weights.clear();
-  unsigned int m = static_cast<unsigned int>(l_crossingPoints.size()) - 1;
+  unsigned int m = static_cast<unsigned int>(nbCrossingPoints) - 1;
 
   double d = 0;
   for (unsigned int k = 1; k <= m; k++)

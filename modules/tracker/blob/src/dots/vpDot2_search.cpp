@@ -109,8 +109,10 @@ BEGIN_VISP_NAMESPACE
       dotToTest->setGrayLevelMax(getGrayLevelMax());
       dotToTest->setGrayLevelPrecision(getGrayLevelPrecision());
       dotToTest->setSizePrecision(getSizePrecision());
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
       dotToTest->setGraphics(m_graphics);
       dotToTest->setGraphicsThickness(m_thickness);
+#endif
       dotToTest->setComputeMoments(true);
       dotToTest->setArea(m_area);
       dotToTest->setEllipsoidShapePrecision(m_ellipsoidShapePrecision);
@@ -237,12 +239,14 @@ void vpDot2::searchDotsInArea(const vpImage<unsigned char> &I, int area_u, int a
   unsigned int gridHeight;
   getGridSize(gridWidth, gridHeight);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   if (m_graphics) {
     // Display the area were the dot is search
     vpDisplay::displayRectangle(I, m_area, vpColor::blue, false, m_thickness);
   }
+#endif
 
-#ifdef DEBUG
+#if defined(DEBUG) && defined(VISP_BUILD_EMBEDDED_DISPLAY)
   vpDisplay::displayRectangle(I, m_area, vpColor::blue);
   vpDisplay::flush(I);
 #endif

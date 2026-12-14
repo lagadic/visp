@@ -48,6 +48,7 @@
 #include <visp3/core/vpMatrixException.h>
 #include <visp3/me/vpMe.h>
 #include <visp3/me/vpMeLine.h>
+#include <visp3/me/vpMeLineDisplay.h>
 #include <visp3/me/vpMeSite.h>
 #include <visp3/me/vpMeTracker.h>
 
@@ -158,14 +159,18 @@ void vpMeLine::sample(const vpImage<unsigned char> &I, bool doNotTrack)
       if (inRoiMask(m_mask, is_uint, js_uint) && inMeMaskCandidates(m_maskCandidates, is_uint, js_uint)) {
         vpMeSite pix;
         pix.init(is, js, m_delta, 0, m_sign);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         pix.setDisplay(m_selectDisplay);
+#endif
         pix.setState(vpMeSite::NO_SUPPRESSION);
         double convolution = pix.convolution(I, m_me);
         double contrastThreshold = fabs(convolution) * marginRatio;
         pix.setContrastThreshold(contrastThreshold, *m_me);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
         if (vpDEBUG_ENABLE(3)) {
           vpDisplay::displayCross(I, iP, 2, vpColor::blue);
         }
+#endif
         m_meList.push_back(pix);
       }
     }
@@ -174,35 +179,23 @@ void vpMeLine::sample(const vpImage<unsigned char> &I, bool doNotTrack)
   }
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpMeLine::display(const vpImage<unsigned char> &I, const vpColor &color, unsigned int thickness)
 {
-  vpMeLine::displayLine(I, m_PExt[0], m_PExt[1], m_meList, m_a, m_b, m_c, color, thickness);
+  vpMeLineDisplay::displayLine(I, m_PExt[0], m_PExt[1], m_meList, m_a, m_b, m_c, color, thickness);
 }
 
 void vpMeLine::display(const vpImage<vpRGBa> &I, const vpColor &color, unsigned int thickness)
 {
-  vpMeLine::displayLine(I, m_PExt[0], m_PExt[1], m_meList, m_a, m_b, m_c, color, thickness);
+  vpMeLineDisplay::displayLine(I, m_PExt[0], m_PExt[1], m_meList, m_a, m_b, m_c, color, thickness);
 }
 
 void vpMeLine::initTracking(const vpImage<unsigned char> &I)
 {
-  vpImagePoint ip1, ip2;
-
-  vpDisplay::flush(I);
-
-  std::cout << "Click on the line first point..." << std::endl;
-  while (vpDisplay::getClick(I, ip1) != true) { }
-
-  vpDisplay::displayCross(I, ip1, 7, vpColor::red);
-  vpDisplay::flush(I);
-  std::cout << "Click on the line second point..." << std::endl;
-  while (vpDisplay::getClick(I, ip2) != true) { }
-
-  vpDisplay::displayCross(I, ip2, 7, vpColor::red);
-  vpDisplay::flush(I);
-
-  initTracking(I, ip1, ip2);
+  std::vector<vpImagePoint> ip = vpMeLineDisplay::getClickedPoints(I);
+  initTracking(I, ip[0], ip[1]);
 }
+#endif
 
 void vpMeLine::leastSquare(const vpImage<unsigned char> &I)
 {
@@ -420,19 +413,23 @@ unsigned int vpMeLine::plugHoles(const vpImage<unsigned char> &I)
           if (inRoiMask(m_mask, is_uint, js_uint) && inMeMaskCandidates(m_maskCandidates, is_uint, js_uint)) {
             vpMeSite pix;
             pix.init(is, js, m_delta, 0, m_sign);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
             pix.setDisplay(m_selectDisplay);
+#endif
             pix.setState(vpMeSite::NO_SUPPRESSION);
             double convolution = pix.convolution(I, m_me);
             double contrastThreshold = fabs(convolution) * marginRatio;
             pix.setContrastThreshold(contrastThreshold, *m_me);
-            pix.track(I, m_me, false);
+            trackCandidateSite(I, pix, false);
             if (pix.getState() == vpMeSite::NO_SUPPRESSION) { // good point
               nb_added_points++;
               m_meList.insert(meList, pix);
             }
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
             if (vpDEBUG_ENABLE(3)) {
               vpDisplay::displayCross(I, iP, 2, vpColor::blue);
             }
+#endif
           }
         }
         is += stepi;
@@ -475,7 +472,9 @@ unsigned int vpMeLine::seekExtremities(const vpImage<unsigned char> &I)
 
   vpMeSite P;
   P.init(static_cast<int>(id1), static_cast<int>(jd1), m_delta, 0, m_sign);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   P.setDisplay(m_selectDisplay);
+#endif
   const double marginRatio = m_me->getThresholdMarginRatio();
 
   unsigned int memory_range = m_me->getRange();
@@ -508,18 +507,22 @@ unsigned int vpMeLine::seekExtremities(const vpImage<unsigned char> &I)
         double contrastThreshold = fabs(convolution) * marginRatio;
         P.setContrastThreshold(contrastThreshold, *m_me);
         // fin ajout
-        P.track(I, m_me, false);
+        trackCandidateSite(I, P, false);
         if (P.getState() == vpMeSite::NO_SUPPRESSION) {
           m_meList.push_front(P);
           nb_added_points++;
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
           if (vpDEBUG_ENABLE(3)) {
             vpDisplay::displayCross(I, iP, 5, vpColor::green);
           }
+#endif
         }
         else {
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
           if (vpDEBUG_ENABLE(3)) {
             vpDisplay::displayCross(I, iP, 10, vpColor::blue);
           }
+#endif
         }
       }
     }
@@ -545,18 +548,22 @@ unsigned int vpMeLine::seekExtremities(const vpImage<unsigned char> &I)
         double convolution = P.convolution(I, m_me);
         double contrastThreshold = fabs(convolution) * marginRatio;
         P.setContrastThreshold(contrastThreshold, *m_me);
-        P.track(I, m_me, false);
+        trackCandidateSite(I, P, false);
         if (P.getState() == vpMeSite::NO_SUPPRESSION) {
           m_meList.push_back(P);
           nb_added_points++;
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
           if (vpDEBUG_ENABLE(3)) {
             vpDisplay::displayCross(I, iP, 5, vpColor::green);
           }
+#endif
         }
         else {
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
           if (vpDEBUG_ENABLE(3)) {
             vpDisplay::displayCross(I, iP, 10, vpColor::blue);
           }
+#endif
         }
       }
     }
@@ -616,6 +623,7 @@ void vpMeLine::track(const vpImage<unsigned char> &I)
 {
   vpCDEBUG(1) << "begin vpMeLine::track()" << std::endl;
 
+  resetCandidateSites();
   vpMeTracker::track(I);
 
   // 3. Back to straight lines
@@ -638,11 +646,13 @@ void vpMeLine::track(const vpImage<unsigned char> &I)
   // updates the delta angle for each point in the list
   updateDelta();
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   if (vpDEBUG_ENABLE(2)) {
     display(I, vpColor::red);
-    vpMeTracker::display(I);
+    vpMeTrackerDisplay::displayMeSites(I, *this);
     vpDisplay::flush(I);
   }
+#endif
   computeRhoTheta();
 }
 
@@ -747,6 +757,7 @@ bool vpMeLine::intersection(const vpMeLine &line1, const vpMeLine &line2, vpImag
   return true;
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 #ifdef VISP_BUILD_DEPRECATED_FUNCTIONS
 /*!
   \deprecated This static function is deprecated. You should rather use vpMeLine::displayLine().
@@ -834,187 +845,31 @@ void vpMeLine::display(const vpImage<vpRGBa> &I, const vpMeSite &PExt1, const vp
 }
 #endif // Deprecated
 
-
 void vpMeLine::displayLine(const vpImage<unsigned char> &I, const vpMeSite &PExt1, const vpMeSite &PExt2, const double &A,
                            const double &B, const double &C, const vpColor &color, unsigned int thickness)
 {
-  vpImagePoint ip1, ip2;
-
-  if (fabs(A) < fabs(B)) {
-    double i1, j1, i2, j2;
-    i1 = 0;
-    j1 = (-A * i1 - C) / B;
-    i2 = I.getHeight() - 1.0;
-    j2 = (-A * i2 - C) / B;
-
-    ip1.set_i(i1);
-    ip1.set_j(j1);
-    ip2.set_i(i2);
-    ip2.set_j(j2);
-    vpDisplay::displayLine(I, ip1, ip2, color);
-  }
-  else {
-    double i1, j1, i2, j2;
-    j1 = 0;
-    i1 = -(B * j1 + C) / A;
-    j2 = I.getWidth() - 1.0;
-    i2 = -(B * j2 + C) / A;
-
-    ip1.set_i(i1);
-    ip1.set_j(j1);
-    ip2.set_i(i2);
-    ip2.set_j(j2);
-    vpDisplay::displayLine(I, ip1, ip2, color);
-  }
-
-  project(A, B, C, PExt1, ip1);
-  vpDisplay::displayCross(I, ip1, 10, vpColor::green, thickness);
-
-  project(A, B, C, PExt2, ip1);
-  vpDisplay::displayCross(I, ip1, 10, vpColor::green, thickness);
+  vpMeLineDisplay::displayLine(I, PExt1, PExt2, A, B, C, color, thickness);
 }
 
 void vpMeLine::displayLine(const vpImage<vpRGBa> &I, const vpMeSite &PExt1, const vpMeSite &PExt2, const double &A,
                            const double &B, const double &C, const vpColor &color, unsigned int thickness)
 {
-  vpImagePoint ip1, ip2;
-
-  if (fabs(A) < fabs(B)) {
-    double i1, j1, i2, j2;
-    i1 = 0;
-    j1 = (-A * i1 - C) / B;
-    i2 = I.getHeight() - 1.0;
-    j2 = (-A * i2 - C) / B;
-
-    ip1.set_i(i1);
-    ip1.set_j(j1);
-    ip2.set_i(i2);
-    ip2.set_j(j2);
-    vpDisplay::displayLine(I, ip1, ip2, color);
-  }
-  else {
-    double i1, j1, i2, j2;
-    j1 = 0;
-    i1 = -(B * j1 + C) / A;
-    j2 = I.getWidth() - 1.0;
-    i2 = -(B * j2 + C) / A;
-
-    ip1.set_i(i1);
-    ip1.set_j(j1);
-    ip2.set_i(i2);
-    ip2.set_j(j2);
-    vpDisplay::displayLine(I, ip1, ip2, color);
-  }
-  project(A, B, C, PExt1, ip1);
-  vpDisplay::displayCross(I, ip1, 10, vpColor::green, thickness);
-
-  project(A, B, C, PExt2, ip1);
-  vpDisplay::displayCross(I, ip1, 10, vpColor::green, thickness);
+  vpMeLineDisplay::displayLine(I, PExt1, PExt2, A, B, C, color, thickness);
 }
 
 void vpMeLine::displayLine(const vpImage<unsigned char> &I, const vpMeSite &PExt1, const vpMeSite &PExt2,
                            const std::list<vpMeSite> &site_list, const double &A, const double &B, const double &C,
                            const vpColor &color, unsigned int thickness)
 {
-  vpImagePoint ip;
-  std::list<vpMeSite>::const_iterator end = site_list.end();
-
-  for (std::list<vpMeSite>::const_iterator it = site_list.begin(); it != end; ++it) {
-    vpMeSite pix = *it;
-    ip.set_i(pix.m_ifloat);
-    ip.set_j(pix.m_jfloat);
-
-    if (pix.getState() == vpMeSite::M_ESTIMATOR)
-      vpDisplay::displayCross(I, ip, 5, vpColor::green, thickness);
-    else
-      vpDisplay::displayCross(I, ip, 5, color, thickness);
-  }
-
-  vpImagePoint ip1, ip2;
-
-  if (fabs(A) < fabs(B)) {
-    double i1, j1, i2, j2;
-    i1 = 0;
-    j1 = (-A * i1 - C) / B;
-    i2 = I.getHeight() - 1.0;
-    j2 = (-A * i2 - C) / B;
-
-    ip1.set_i(i1);
-    ip1.set_j(j1);
-    ip2.set_i(i2);
-    ip2.set_j(j2);
-    vpDisplay::displayLine(I, ip1, ip2, color);
-  }
-  else {
-    double i1, j1, i2, j2;
-    j1 = 0;
-    i1 = -(B * j1 + C) / A;
-    j2 = I.getWidth() - 1.0;
-    i2 = -(B * j2 + C) / A;
-
-    ip1.set_i(i1);
-    ip1.set_j(j1);
-    ip2.set_i(i2);
-    ip2.set_j(j2);
-    vpDisplay::displayLine(I, ip1, ip2, color);
-  }
-  project(A, B, C, PExt1, ip1);
-  vpDisplay::displayCross(I, ip1, 10, vpColor::green, thickness);
-
-  project(A, B, C, PExt2, ip1);
-  vpDisplay::displayCross(I, ip1, 10, vpColor::green, thickness);
+  vpMeLineDisplay::displayLine(I, PExt1, PExt2, site_list, A, B, C, color, thickness);
 }
 
 void vpMeLine::displayLine(const vpImage<vpRGBa> &I, const vpMeSite &PExt1, const vpMeSite &PExt2,
                            const std::list<vpMeSite> &site_list, const double &A, const double &B, const double &C,
                            const vpColor &color, unsigned int thickness)
 {
-  vpImagePoint ip;
-  std::list<vpMeSite>::const_iterator end = site_list.end();
-
-  for (std::list<vpMeSite>::const_iterator it = site_list.begin(); it != end; ++it) {
-    vpMeSite pix = *it;
-    ip.set_i(pix.m_ifloat);
-    ip.set_j(pix.m_jfloat);
-
-    if (pix.getState() == vpMeSite::M_ESTIMATOR)
-      vpDisplay::displayCross(I, ip, 5, vpColor::green, thickness);
-    else
-      vpDisplay::displayCross(I, ip, 5, color, thickness);
-  }
-
-  vpImagePoint ip1, ip2;
-
-  if (fabs(A) < fabs(B)) {
-    double i1, j1, i2, j2;
-    i1 = 0;
-    j1 = (-A * i1 - C) / B;
-    i2 = I.getHeight() - 1.0;
-    j2 = (-A * i2 - C) / B;
-
-    ip1.set_i(i1);
-    ip1.set_j(j1);
-    ip2.set_i(i2);
-    ip2.set_j(j2);
-    vpDisplay::displayLine(I, ip1, ip2, color);
-  }
-  else {
-    double i1, j1, i2, j2;
-    j1 = 0;
-    i1 = -(B * j1 + C) / A;
-    j2 = I.getWidth() - 1.0;
-    i2 = -(B * j2 + C) / A;
-
-    ip1.set_i(i1);
-    ip1.set_j(j1);
-    ip2.set_i(i2);
-    ip2.set_j(j2);
-    vpDisplay::displayLine(I, ip1, ip2, color);
-  }
-  project(A, B, C, PExt1, ip1);
-  vpDisplay::displayCross(I, ip1, 10, vpColor::green, thickness);
-
-  project(A, B, C, PExt2, ip1);
-  vpDisplay::displayCross(I, ip1, 10, vpColor::green, thickness);
+  vpMeLineDisplay::displayLine(I, PExt1, PExt2, site_list, A, B, C, color, thickness);
 }
+#endif // VISP_BUILD_EMBEDDED_DISPLAY
+
 END_VISP_NAMESPACE

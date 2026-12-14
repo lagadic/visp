@@ -52,6 +52,7 @@
 #include <visp3/core/vpImage.h>
 #include <visp3/core/vpIoTools.h>
 #include <visp3/gui/vpDisplayFactory.h>
+#include <visp3/me/vpMeLineDisplay.h>
 #include <visp3/sensor/vpRealSense2.h>
 #include <visp3/blob/vpDot2.h>
 #include <visp3/robot/vpRobotAfma6.h>
@@ -156,7 +157,7 @@ int main()
     for (unsigned int i = 0; i < nbline; ++i) {
       line[i].setMe(&me);
 
-      line[i].initTracking(I);
+      vpMeLineDisplay::initTracking(I, line[i]);
       line[i].track(I);
     }
 
@@ -249,7 +250,7 @@ int main()
       for (unsigned int i = 0; i < nbline; ++i) {
         line[i].track(I);
 
-        line[i].display(I, vpColor::green);
+        vpMeLineDisplay::display(I, line[i], vpColor::green);
 
         double x = 0, y = 0;
 

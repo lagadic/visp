@@ -46,15 +46,17 @@ Here after we explain the new lines that are introduced.
 
 \snippet tutorial-blob-tracker-live.cpp Construction
 
-Then we are modifying some default settings to allow drawings in overlay the contours pixels and the position of the
-center of gravity with a thickness of 2 pixels.
-\snippet tutorial-blob-tracker-live.cpp Setting
-
 Then we are waiting for a user initialization throw a mouse click event in the blob to track.
 \snippet tutorial-blob-tracker-live.cpp Init
 
 The tracker is now initialized. The tracking can be performed on new images:
 \snippet tutorial-blob-tracker-live.cpp Track
+
+Then we use vpDot2Display to draw in overlay the contour pixels of the blob and the position of its center of gravity
+with a thickness of 2 pixels. This class separates the display from the tracking done in vpDot2 and is always
+available, even when ViSP is built without the display embedded in the trackers (CMake option
+`BUILD_EMBEDDED_DISPLAY=OFF`).
+\snippet tutorial-blob-tracker-live.cpp Display
 
 \subsection live-v4l2 2.2. From a v4l2 live camera
 
@@ -115,7 +117,7 @@ the blob that is tracked is not in the list of auto detected blobs. We add it to
 
 \snippet tutorial-blob-auto-tracker.cpp Add learned dot
 
-Finally, when a new image is available we do the tracking of all the blobs:
+Finally, when a new image is available we do the tracking of all the blobs and display them with vpDot2Display:
 \snippet tutorial-blob-auto-tracker.cpp Display
 
 \section tracking_blob_next 4. Next tutorial

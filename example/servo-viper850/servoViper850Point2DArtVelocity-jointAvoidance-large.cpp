@@ -53,6 +53,7 @@
 #if (defined(VISP_HAVE_VIPER850) && defined(VISP_HAVE_DC1394_2) && defined(VISP_HAVE_DISPLAY))
 
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/core/vpDisplay.h>
 #include <visp3/core/vpException.h>
 #include <visp3/core/vpHomogeneousMatrix.h>
@@ -169,7 +170,7 @@ int main()
     vpDot2 dot;
 
     std::cout << "Click on a dot..." << std::endl;
-    dot.initTracking(I);
+    vpDot2Display::initTracking(I, dot);
     vpImagePoint cog = dot.getCog();
     vpDisplay::displayCross(I, cog, 10, vpColor::blue);
     vpDisplay::flush(I);

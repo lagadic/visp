@@ -281,10 +281,16 @@ public:
    */
   void setAlpha(const double &a) { m_alpha = a; }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
-   * Display selector.
+   * Display selector, to display the search range and/or the tracking result during the tracking.
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpMeTrackerDisplay::displayMeSiteRange() before the tracking and
+   * vpMeTrackerDisplay::displayMeSiteResult() after the tracking, that are always available.
    */
   void setDisplay(vpMeSiteDisplayType select) { m_selectDisplay = select; }
+#endif
 
   /*!
    * Set the state of the site.

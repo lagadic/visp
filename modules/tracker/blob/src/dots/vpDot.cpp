@@ -37,6 +37,7 @@
 */
 
 #include <visp3/blob/vpDot.h>
+#include <visp3/blob/vpDotDisplay.h>
 #include <visp3/core/vpColor.h>
 #include <visp3/core/vpDisplay.h>
 #include <visp3/core/vpTrackingException.h>
@@ -387,6 +388,7 @@ bool vpDot::connexe(const vpImage<unsigned char> &I, unsigned int u, unsigned in
 
   if (edge) {
     m_ip_edges_list.push_back(ip);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     if (m_graphics == true) {
       vpImagePoint ip_(ip);
       for (unsigned int t = 0; t < m_thickness; ++t) {
@@ -395,6 +397,7 @@ bool vpDot::connexe(const vpImage<unsigned char> &I, unsigned int u, unsigned in
       }
       // --comment: use vpDisplay to flush I
     }
+#endif
   }
 
   return true;
@@ -627,34 +630,9 @@ void vpDot::setMaxDotSize(double percentage)
 
   \sa track(), getCog()
 */
-void vpDot::initTracking(const vpImage<unsigned char> &I)
-{
-  while (vpDisplay::getClick(I, m_cog) != true) {
-    // Wait until a click is detected
-  }
-
-  unsigned int i = static_cast<unsigned int>(m_cog.get_i());
-  unsigned int j = static_cast<unsigned int>(m_cog.get_j());
-  const unsigned int val_max = 255;
-
-  double Ip = pow(static_cast<double>(I[i][j]) / val_max, 1 / m_gamma);
-
-  if ((Ip - (1 - m_grayLevelPrecision)) < 0) {
-    m_gray_level_min = 0;
-  }
-  else {
-    m_gray_level_min = static_cast<unsigned int>(val_max * pow(Ip - (1 - m_grayLevelPrecision), m_gamma));
-    if (m_gray_level_min > val_max) {
-      m_gray_level_min = val_max;
-    }
-  }
-  m_gray_level_max = static_cast<unsigned int>(val_max * pow(Ip + (1 - m_grayLevelPrecision), m_gamma));
-  if (m_gray_level_max > val_max) {
-    m_gray_level_max = val_max;
-  }
-
-  track(I);
-}
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
+void vpDot::initTracking(const vpImage<unsigned char> &I) { initTracking(I, vpDotDisplay::getClickedPoint(I)); }
+#endif
 
 /*!
 
@@ -774,12 +752,14 @@ void vpDot::track(const vpImage<unsigned char> &I)
     mu20 = m20 - (u * m10);
   }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   if (m_graphics) {
     const unsigned int val_3 = 3;
     const unsigned int val_8 = 8;
     // display a red cross at the center of gravity's location in the image.
     vpDisplay::displayCross(I, m_cog, (val_3 * m_thickness) + val_8, vpColor::red, m_thickness);
   }
+#endif
 }
 
 /*!
@@ -810,18 +790,12 @@ void vpDot::track(const vpImage<unsigned char> &I, vpImagePoint &ip)
   \param color : The color used for the display.
   \param thick : Thickness of the displayed cross located at the dot cog.
 */
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpDot::display(const vpImage<unsigned char> &I, vpColor color, unsigned int thick) const
 {
-  const unsigned int val_3 = 3;
-  const unsigned int val_8 = 8;
-  vpDisplay::displayCross(I, m_cog, (val_3 * m_thickness) + val_8, color, thick);
-  std::list<vpImagePoint>::const_iterator it;
-
-  std::list<vpImagePoint>::const_iterator m_ip_edges_list_end = m_ip_edges_list.end();
-  for (it = m_ip_edges_list.begin(); it != m_ip_edges_list_end; ++it) {
-    vpDisplay::displayPoint(I, *it, color);
-  }
+  vpDotDisplay::display(I, m_cog, m_ip_edges_list, color, thick);
 }
+#endif
 
 /*!
 
@@ -855,61 +829,37 @@ void vpDot::setGrayLevelPrecision(const double &precision)
   }
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
-
   Display the dot center of gravity and its list of edges.
 
   \param I : The image used as background.
-
   \param cog : The center of gravity.
-
   \param edges_list : The list of edges;
-
   \param color : Color used to display the dot.
-
   \param thickness : Thickness of the dot.
 */
 void vpDot::display(const vpImage<unsigned char> &I, const vpImagePoint &cog, const std::list<vpImagePoint> &edges_list,
                     vpColor color, unsigned int thickness)
 {
-  const unsigned int val_3 = 3;
-  const unsigned int val_8 = 8;
-  vpDisplay::displayCross(I, cog, (val_3 * thickness) + val_8, color, thickness);
-  std::list<vpImagePoint>::const_iterator it;
-
-  std::list<vpImagePoint>::const_iterator edges_list_end = edges_list.end();
-  for (it = edges_list.begin(); it != edges_list_end; ++it) {
-    vpDisplay::displayPoint(I, *it, color);
-  }
+  vpDotDisplay::display(I, cog, edges_list, color, thickness);
 }
 
 /*!
-
   Display the dot center of gravity and its list of edges.
 
   \param I : The image used as background.
-
   \param cog : The center of gravity.
-
   \param edges_list : The list of edges;
-
   \param color : Color used to display the dot.
-
   \param thickness : Thickness of the dot.
 */
 void vpDot::display(const vpImage<vpRGBa> &I, const vpImagePoint &cog, const std::list<vpImagePoint> &edges_list,
                     vpColor color, unsigned int thickness)
 {
-  const unsigned int val_3 = 3;
-  const unsigned int val_8 = 8;
-  vpDisplay::displayCross(I, cog, (val_3 * thickness) + val_8, color, thickness);
-  std::list<vpImagePoint>::const_iterator it;
-
-  std::list<vpImagePoint>::const_iterator edges_list_end = edges_list.end();
-  for (it = edges_list.begin(); it != edges_list_end; ++it) {
-    vpDisplay::displayPoint(I, *it, color);
-  }
+  vpDotDisplay::display(I, cog, edges_list, color, thickness);
 }
+#endif // VISP_BUILD_EMBEDDED_DISPLAY
 
 /*!
   Writes the dot center of gravity coordinates in the frame (i,j) (For more

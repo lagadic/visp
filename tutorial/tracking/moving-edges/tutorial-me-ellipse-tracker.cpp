@@ -41,6 +41,7 @@
 #include <visp3/io/vpVideoWriter.h>
 //! [Header for vpMeEllipse]
 #include <visp3/me/vpMeEllipse.h>
+#include <visp3/me/vpMeEllipseDisplay.h>
 //! [Header for vpMeEllipse]
 
 #if defined(VISP_HAVE_OPENCV) && (VISP_HAVE_OPENCV_VERSION < 0x030000) && defined(HAVE_OPENCV_HIGHGUI)
@@ -205,8 +206,7 @@ int main(int argc, char **argv)
     //! [me ellipse container]
     vpMeEllipse ellipse;
     ellipse.setMe(&me);
-    ellipse.setDisplay(vpMeSite::RANGE_RESULT);
-    ellipse.initTracking(I, opt_track_circle, opt_track_arc);
+    vpMeEllipseDisplay::initTracking(I, ellipse, opt_track_circle, opt_track_arc);
     //! [me ellipse container]
 
     bool quit = false;
@@ -219,8 +219,14 @@ int main(int argc, char **argv)
 #endif
       vpDisplay::display(I);
       vpDisplay::displayText(I, 20, 20, "Click to quit", vpColor::red);
+      //! [me ellipse display]
+      // Display the search range around the moving-edges before tracking
+      vpMeEllipseDisplay::displayMeSitesRange(I, ellipse);
       ellipse.track(I);
-      ellipse.display(I, vpColor::red);
+      vpMeEllipseDisplay::display(I, ellipse, vpColor::red);
+      vpMeEllipseDisplay::displayMeSitesResult(I, ellipse);
+      vpMeEllipseDisplay::displayCandidateSites(I, ellipse);
+      //! [me ellipse display]
       if (vpDisplay::getClick(I, false)) {
         quit = true;
       }

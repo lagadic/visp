@@ -3,6 +3,7 @@
 #include <visp3/vision/vpPose.h>
 
 #include "pose_helper.h"
+#include <visp3/blob/vpDot2Display.h>
 
 #ifdef ENABLE_VISP_NAMESPACE
 using namespace VISP_NAMESPACE_NAME;
@@ -39,20 +40,20 @@ std::vector<vpImagePoint> track(vpImage<unsigned char> &I, std::vector<vpDot2> &
     if (init) {
       vpDisplay::flush(I);
       for (unsigned int i = 0; i < dot.size(); i++) {
-        dot[i].setGraphics(true);
-        dot[i].setGraphicsThickness(2);
         std::stringstream ss;
         ss << "Click on point " << i + 1;
         vpDisplay::displayText(I, 20, 20, "Status: initialize blob tracker", vpColor::red);
         vpDisplay::displayText(I, 40 + static_cast<int>(i) * 20, 20, ss.str(), vpColor::red);
         vpDisplay::flush(I);
-        dot[i].initTracking(I);
+        vpDot2Display::initTracking(I, dot[i]);
+        vpDot2Display::display(I, dot[i], vpColor::red, 2);
         vpDisplay::flush(I);
       }
     }
     else {
       for (unsigned int i = 0; i < dot.size(); i++) {
         dot[i].track(I);
+        vpDot2Display::display(I, dot[i], vpColor::red, 2);
       }
     }
     for (unsigned int i = 0; i < dot.size(); i++) {

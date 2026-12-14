@@ -55,6 +55,7 @@
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/sensor/vpRealSense2.h>
 #include <visp3/blob/vpDot2.h>
+#include <visp3/blob/vpDot2Display.h>
 #include <visp3/robot/vpRobotAfma6.h>
 #include <visp3/vision/vpPose.h>
 #include <visp3/visual_features/vpFeatureBuilder.h>
@@ -177,7 +178,7 @@ int main()
 
     std::cout << "Click on the 4 dots clockwise starting from upper/left dot..." << std::endl;
     for (size_t i = 0; i < dot.size(); ++i) {
-      dot[i].initTracking(I);
+      vpDot2Display::initTracking(I, dot[i]);
       vpImagePoint cog = dot[i].getCog();
       vpDisplay::displayCross(I, cog, 10, vpColor::blue);
       vpDisplay::flush(I);
