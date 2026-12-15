@@ -288,6 +288,7 @@ void vpMbDepthNormalTracker::computeVVSInteractionMatrixAndResidu()
   }
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpMbDepthNormalTracker::display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo,
                                      const vpCameraParameters &cam, const vpColor &col, unsigned int thickness,
                                      bool displayFullModel)
@@ -339,6 +340,7 @@ void vpMbDepthNormalTracker::display(const vpImage<vpRGBa> &I, const vpHomogeneo
     }
   }
 }
+#endif
 
 std::vector<std::vector<double> > vpMbDepthNormalTracker::getFeaturesForDisplayDepthNormal()
 {
@@ -352,6 +354,18 @@ std::vector<std::vector<double> > vpMbDepthNormalTracker::getFeaturesForDisplayD
   }
 
   return features;
+}
+
+/*!
+  Return the depth normal features, as a list of features parameters.
+  Parameters are: <feature id (here 2 for depth normal)>, <centroid.i()>, <centroid.j()>, <extremity.i()>,
+  <extremity.j()>.
+
+  \sa vpMbTrackerDisplay::displayFeatures()
+*/
+std::vector<std::vector<double> > vpMbDepthNormalTracker::getFeaturesForDisplay()
+{
+  return getFeaturesForDisplayDepthNormal();
 }
 
 /*!

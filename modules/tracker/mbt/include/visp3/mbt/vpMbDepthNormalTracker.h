@@ -65,11 +65,15 @@ public:
   vpMbDepthNormalTracker();
   virtual ~vpMbDepthNormalTracker() VP_OVERRIDE;
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   virtual void display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                        const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) VP_OVERRIDE;
 
   virtual void display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                        const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) VP_OVERRIDE;
+#endif
+
+  virtual std::vector<std::vector<double> > getFeaturesForDisplay() VP_OVERRIDE;
 
   virtual inline vpMbtFaceDepthNormal::vpFeatureEstimationType getDepthFeatureEstimationMethod() const
   {

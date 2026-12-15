@@ -53,6 +53,7 @@
 #include <visp3/io/vpParseArgv.h>
 #include <visp3/io/vpVideoReader.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 
 #define GETOPTARGS "cCde:fhi:lm:n:opstT:x:vw"
 
@@ -459,7 +460,6 @@ int main(int argc, const char **argv)
 #endif
 
     // Display the moving edges, and the Klt points
-    tracker->setDisplayFeatures(displayFeatures);
 
     // Tells if the tracker has to use Ogre3D for visibility tests
     tracker->setOgreVisibilityTest(useOgre);
@@ -497,10 +497,13 @@ int main(int argc, const char **argv)
     //   - a ./cube/cube.ppm file to display where the user have to click
     //   (Optional, set by the third parameter)
     if (opt_display && opt_click_allowed) {
-      dynamic_cast<vpMbGenericTracker *>(tracker)->initClick(I1, I2, initFile, initFile, true);
+      vpMbGenericTrackerDisplay::initClick(I1, I2, *dynamic_cast<vpMbGenericTracker *>(tracker), initFile, initFile, true);
       dynamic_cast<vpMbGenericTracker *>(tracker)->getPose(c1Mo, c2Mo);
       // display the 3D model at the given pose
-      dynamic_cast<vpMbGenericTracker *>(tracker)->display(I1, I2, c1Mo, c2Mo, cam1, cam2, vpColor::red);
+      if (displayFeatures) {
+        vpMbGenericTrackerDisplay::displayFeatures(I1, I2, *dynamic_cast<vpMbGenericTracker *>(tracker));
+      }
+      vpMbGenericTrackerDisplay::display(I1, I2, *dynamic_cast<vpMbGenericTracker *>(tracker), c1Mo, c2Mo, cam1, cam2, vpColor::red);
     }
     else {
       vpHomogeneousMatrix c1Moi(0.02044769891, 0.1101505452, 0.5078963719, 2.063603907, 1.110231561, -0.4392789872);
@@ -607,7 +610,10 @@ int main(int argc, const char **argv)
         dynamic_cast<vpMbGenericTracker *>(tracker)->getPose(c1Mo, c2Mo);
         if (opt_display) {
           // display the 3D model
-          dynamic_cast<vpMbGenericTracker *>(tracker)->display(I1, I2, c1Mo, c2Mo, cam1, cam2, vpColor::darkRed);
+          if (displayFeatures) {
+            vpMbGenericTrackerDisplay::displayFeatures(I1, I2, *dynamic_cast<vpMbGenericTracker *>(tracker));
+          }
+          vpMbGenericTrackerDisplay::display(I1, I2, *dynamic_cast<vpMbGenericTracker *>(tracker), c1Mo, c2Mo, cam1, cam2, vpColor::darkRed);
           // display the frame
           vpDisplay::displayFrame(I1, c1Mo, cam1, 0.05);
           vpDisplay::displayFrame(I2, c2Mo, cam2, 0.05);

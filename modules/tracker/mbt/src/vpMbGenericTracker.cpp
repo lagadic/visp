@@ -32,6 +32,7 @@
  */
 
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 
 #include <visp3/core/vpDisplay.h>
 #include <visp3/core/vpExponentialMap.h>
@@ -607,6 +608,7 @@ void vpMbGenericTracker::computeVVSWeights()
   }
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Display the 3D model from a given position of the camera.
 
@@ -796,6 +798,7 @@ void vpMbGenericTracker::display(const std::map<std::string, const vpImage<vpRGB
     }
   }
 }
+#endif
 
 /*!
   Get the camera names.
@@ -1839,6 +1842,7 @@ void vpMbGenericTracker::initCircle(const vpPoint & /*p1*/, const vpPoint & /*p2
 
 #ifdef VISP_HAVE_MODULE_GUI
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Initialise the tracker by clicking in the reference image on the pixels that
   correspond to the 3D points whose coordinates are extracted from a file. In
@@ -1885,28 +1889,7 @@ void vpMbGenericTracker::initClick(const vpImage<unsigned char> &I1, const vpIma
   const std::string &initFile1, const std::string &initFile2, bool displayHelp,
   const vpHomogeneousMatrix &T1, const vpHomogeneousMatrix &T2)
 {
-  if (m_mapOfTrackers.size() == 2) {
-    std::map<std::string, TrackerWrapper *>::const_iterator it = m_mapOfTrackers.begin();
-    TrackerWrapper *tracker = it->second;
-    tracker->initClick(I1, initFile1, displayHelp, T1);
-
-    ++it;
-
-    tracker = it->second;
-    tracker->initClick(I2, initFile2, displayHelp, T2);
-
-    it = m_mapOfTrackers.find(m_referenceCameraName);
-    if (it != m_mapOfTrackers.end()) {
-      tracker = it->second;
-
-      // Set the reference cMo
-      tracker->getPose(m_cMo);
-    }
-  }
-  else {
-    throw vpException(vpTrackingException::initializationError,
-      "Cannot initClick()! Require two cameras but there are %d cameras!", m_mapOfTrackers.size());
-  }
+  vpMbGenericTrackerDisplay::initClick(I1, I2, *this, initFile1, initFile2, displayHelp, T1, T2);
 }
 
 /*!
@@ -1955,28 +1938,7 @@ void vpMbGenericTracker::initClick(const vpImage<vpRGBa> &I_color1, const vpImag
   const std::string &initFile1, const std::string &initFile2, bool displayHelp,
   const vpHomogeneousMatrix &T1, const vpHomogeneousMatrix &T2)
 {
-  if (m_mapOfTrackers.size() == 2) {
-    std::map<std::string, TrackerWrapper *>::const_iterator it = m_mapOfTrackers.begin();
-    TrackerWrapper *tracker = it->second;
-    tracker->initClick(I_color1, initFile1, displayHelp, T1);
-
-    ++it;
-
-    tracker = it->second;
-    tracker->initClick(I_color2, initFile2, displayHelp, T2);
-
-    it = m_mapOfTrackers.find(m_referenceCameraName);
-    if (it != m_mapOfTrackers.end()) {
-      tracker = it->second;
-
-      // Set the reference cMo
-      tracker->getPose(m_cMo);
-    }
-  }
-  else {
-    throw vpException(vpTrackingException::initializationError,
-      "Cannot initClick()! Require two cameras but there are %d cameras!", m_mapOfTrackers.size());
-  }
+  vpMbGenericTrackerDisplay::initClick(I_color1, I_color2, *this, initFile1, initFile2, displayHelp, T1, T2);
 }
 
 /*!
@@ -2025,63 +1987,7 @@ void vpMbGenericTracker::initClick(const std::map<std::string, const vpImage<uns
   const std::map<std::string, std::string> &mapOfInitFiles, bool displayHelp,
   const std::map<std::string, vpHomogeneousMatrix> &mapOfT)
 {
-  std::map<std::string, TrackerWrapper *>::const_iterator it_tracker = m_mapOfTrackers.find(m_referenceCameraName);
-  std::map<std::string, const vpImage<unsigned char> *>::const_iterator it_img =
-    mapOfImages.find(m_referenceCameraName);
-  std::map<std::string, std::string>::const_iterator it_initFile = mapOfInitFiles.find(m_referenceCameraName);
-
-  if (it_tracker != m_mapOfTrackers.end() && it_img != mapOfImages.end() && it_initFile != mapOfInitFiles.end()) {
-    TrackerWrapper *tracker = it_tracker->second;
-    std::map<std::string, vpHomogeneousMatrix>::const_iterator it_T = mapOfT.find(it_tracker->first);
-    if (it_T != mapOfT.end())
-      tracker->initClick(*it_img->second, it_initFile->second, displayHelp, it_T->second);
-    else
-      tracker->initClick(*it_img->second, it_initFile->second, displayHelp);
-    tracker->getPose(m_cMo);
-  }
-  else {
-    throw vpException(vpTrackingException::initializationError, "Cannot initClick for the reference camera!");
-  }
-
-  // Vector of missing initFile for cameras
-  std::vector<std::string> vectorOfMissingCameraPoses;
-
-  // Set pose for the specified cameras
-  for (it_tracker = m_mapOfTrackers.begin(); it_tracker != m_mapOfTrackers.end(); ++it_tracker) {
-    if (it_tracker->first != m_referenceCameraName) {
-      it_img = mapOfImages.find(it_tracker->first);
-      it_initFile = mapOfInitFiles.find(it_tracker->first);
-
-      if (it_img != mapOfImages.end() && it_initFile != mapOfInitFiles.end()) {
-        // InitClick for the current camera
-        TrackerWrapper *tracker = it_tracker->second;
-        tracker->initClick(*it_img->second, it_initFile->second, displayHelp);
-      }
-      else {
-        vectorOfMissingCameraPoses.push_back(it_tracker->first);
-      }
-    }
-  }
-
-  // Init for cameras that do not have an initFile
-  for (std::vector<std::string>::const_iterator it = vectorOfMissingCameraPoses.begin();
-    it != vectorOfMissingCameraPoses.end(); ++it) {
-    it_img = mapOfImages.find(*it);
-    std::map<std::string, vpHomogeneousMatrix>::const_iterator it_camTrans =
-      m_mapOfCameraTransformationMatrix.find(*it);
-
-    if (it_img != mapOfImages.end() && it_camTrans != m_mapOfCameraTransformationMatrix.end()) {
-      vpHomogeneousMatrix cCurrentMo = it_camTrans->second * m_cMo;
-      m_mapOfTrackers[*it]->m_cMo = cCurrentMo;
-      m_mapOfTrackers[*it]->init(*it_img->second);
-    }
-    else {
-      throw vpException(vpTrackingException::initializationError,
-        "Missing image or missing camera transformation "
-        "matrix! Cannot set the pose for camera: %s!",
-        it->c_str());
-    }
-  }
+  vpMbGenericTrackerDisplay::initClick(mapOfImages, *this, mapOfInitFiles, displayHelp, mapOfT);
 }
 
 /*!
@@ -2130,64 +2036,9 @@ void vpMbGenericTracker::initClick(const std::map<std::string, const vpImage<vpR
   const std::map<std::string, std::string> &mapOfInitFiles, bool displayHelp,
   const std::map<std::string, vpHomogeneousMatrix> &mapOfT)
 {
-  std::map<std::string, TrackerWrapper *>::const_iterator it_tracker = m_mapOfTrackers.find(m_referenceCameraName);
-  std::map<std::string, const vpImage<vpRGBa> *>::const_iterator it_img = mapOfColorImages.find(m_referenceCameraName);
-  std::map<std::string, std::string>::const_iterator it_initFile = mapOfInitFiles.find(m_referenceCameraName);
-
-  if (it_tracker != m_mapOfTrackers.end() && it_img != mapOfColorImages.end() && it_initFile != mapOfInitFiles.end()) {
-    TrackerWrapper *tracker = it_tracker->second;
-    std::map<std::string, vpHomogeneousMatrix>::const_iterator it_T = mapOfT.find(it_tracker->first);
-    if (it_T != mapOfT.end())
-      tracker->initClick(*it_img->second, it_initFile->second, displayHelp, it_T->second);
-    else
-      tracker->initClick(*it_img->second, it_initFile->second, displayHelp);
-    tracker->getPose(m_cMo);
-  }
-  else {
-    throw vpException(vpTrackingException::initializationError, "Cannot initClick for the reference camera!");
-  }
-
-  // Vector of missing initFile for cameras
-  std::vector<std::string> vectorOfMissingCameraPoses;
-
-  // Set pose for the specified cameras
-  for (it_tracker = m_mapOfTrackers.begin(); it_tracker != m_mapOfTrackers.end(); ++it_tracker) {
-    if (it_tracker->first != m_referenceCameraName) {
-      it_img = mapOfColorImages.find(it_tracker->first);
-      it_initFile = mapOfInitFiles.find(it_tracker->first);
-
-      if (it_img != mapOfColorImages.end() && it_initFile != mapOfInitFiles.end()) {
-        // InitClick for the current camera
-        TrackerWrapper *tracker = it_tracker->second;
-        tracker->initClick(*it_img->second, it_initFile->second, displayHelp);
-      }
-      else {
-        vectorOfMissingCameraPoses.push_back(it_tracker->first);
-      }
-    }
-  }
-
-  // Init for cameras that do not have an initFile
-  for (std::vector<std::string>::const_iterator it = vectorOfMissingCameraPoses.begin();
-    it != vectorOfMissingCameraPoses.end(); ++it) {
-    it_img = mapOfColorImages.find(*it);
-    std::map<std::string, vpHomogeneousMatrix>::const_iterator it_camTrans =
-      m_mapOfCameraTransformationMatrix.find(*it);
-
-    if (it_img != mapOfColorImages.end() && it_camTrans != m_mapOfCameraTransformationMatrix.end()) {
-      vpHomogeneousMatrix cCurrentMo = it_camTrans->second * m_cMo;
-      m_mapOfTrackers[*it]->m_cMo = cCurrentMo;
-      vpImageConvert::convert(*it_img->second, m_mapOfTrackers[*it]->m_I);
-      m_mapOfTrackers[*it]->init(m_mapOfTrackers[*it]->m_I);
-    }
-    else {
-      throw vpException(vpTrackingException::initializationError,
-        "Missing image or missing camera transformation "
-        "matrix! Cannot set the pose for camera: %s!",
-        it->c_str());
-    }
-  }
+  vpMbGenericTrackerDisplay::initClick(mapOfColorImages, *this, mapOfInitFiles, displayHelp, mapOfT);
 }
+#endif
 #endif
 
 void vpMbGenericTracker::initCylinder(const vpPoint & /*p1*/, const vpPoint & /*p2*/, const double /*radius*/,
@@ -3018,8 +2869,13 @@ void vpMbGenericTracker::loadConfigFileJSON(const std::string &settingsFile, boo
   // These settings can be set in each tracker or globally. Global value overrides local ones.
   if (settings.contains("display")) {
     const json displayJson = settings["display"];
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     setDisplayFeatures(displayJson.value("features", displayFeatures));
     setProjectionErrorDisplay(displayJson.value("projectionError", m_projectionErrorDisplay));
+#else
+    displayFeatures = displayJson.value("features", displayFeatures);
+    m_projectionErrorDisplay = displayJson.value("projectionError", m_projectionErrorDisplay);
+#endif
   }
   if (settings.contains("visibilityTest")) {
     const json visJson = settings["visibilityTest"];
@@ -4229,6 +4085,7 @@ void vpMbGenericTracker::setDepthNormalSamplingStep(unsigned int stepX, unsigned
   }
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Enable to display the features. By features, we meant the moving edges (ME)
   and the klt points if used.
@@ -4257,6 +4114,7 @@ void vpMbGenericTracker::setDisplayFeatures(bool displayF)
     tracker->setDisplayFeatures(displayF);
   }
 }
+#endif
 
 /*!
   Set the far distance for clipping.
@@ -5134,6 +4992,7 @@ void vpMbGenericTracker::setProjectionErrorComputation(const bool &flag)
   }
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Display or not gradient and model orientation when computing the projection error.
 */
@@ -5172,6 +5031,7 @@ void vpMbGenericTracker::setProjectionErrorDisplayArrowThickness(unsigned int th
     tracker->setProjectionErrorDisplayArrowThickness(thickness);
   }
 }
+#endif
 
 /*!
   Set the reference camera name.
@@ -5528,22 +5388,21 @@ void vpMbGenericTracker::track(std::map<std::string, const vpImage<unsigned char
     it != m_mapOfTrackers.end(); ++it) {
     TrackerWrapper *tracker = it->second;
 
-    if (tracker->m_trackerType & EDGE_TRACKER && displayFeatures) {
+    if (tracker->m_trackerType & EDGE_TRACKER) {
       tracker->m_featuresToBeDisplayedEdge = tracker->getFeaturesForDisplayEdge();
     }
 
     tracker->postTracking(mapOfImages[it->first], mapOfPointClouds[it->first]);
 
-    if (displayFeatures) {
+    // Features are always updated to be available with getFeaturesForDisplay()
 #if defined(VISP_HAVE_MODULE_KLT) && defined(VISP_HAVE_OPENCV) && defined(HAVE_OPENCV_IMGPROC) && defined(HAVE_OPENCV_VIDEO)
-      if (tracker->m_trackerType & KLT_TRACKER) {
-        tracker->m_featuresToBeDisplayedKlt = tracker->getFeaturesForDisplayKlt();
-      }
+    if (tracker->m_trackerType & KLT_TRACKER) {
+      tracker->m_featuresToBeDisplayedKlt = tracker->getFeaturesForDisplayKlt();
+    }
 #endif
 
-      if (tracker->m_trackerType & DEPTH_NORMAL_TRACKER) {
-        tracker->m_featuresToBeDisplayedDepthNormal = tracker->getFeaturesForDisplayDepthNormal();
-      }
+    if (tracker->m_trackerType & DEPTH_NORMAL_TRACKER) {
+      tracker->m_featuresToBeDisplayedDepthNormal = tracker->getFeaturesForDisplayDepthNormal();
     }
   }
 
@@ -5614,22 +5473,21 @@ void vpMbGenericTracker::track(std::map<std::string, const vpImage<vpRGBa> *> &m
     it != m_mapOfTrackers.end(); ++it) {
     TrackerWrapper *tracker = it->second;
 
-    if (tracker->m_trackerType & EDGE_TRACKER && displayFeatures) {
+    if (tracker->m_trackerType & EDGE_TRACKER) {
       tracker->m_featuresToBeDisplayedEdge = tracker->getFeaturesForDisplayEdge();
     }
 
     tracker->postTracking(mapOfImages[it->first], mapOfPointClouds[it->first]);
 
-    if (displayFeatures) {
+    // Features are always updated to be available with getFeaturesForDisplay()
 #if defined(VISP_HAVE_MODULE_KLT) && defined(VISP_HAVE_OPENCV) && defined(HAVE_OPENCV_IMGPROC) && defined(HAVE_OPENCV_VIDEO)
-      if (tracker->m_trackerType & KLT_TRACKER) {
-        tracker->m_featuresToBeDisplayedKlt = tracker->getFeaturesForDisplayKlt();
-      }
+    if (tracker->m_trackerType & KLT_TRACKER) {
+      tracker->m_featuresToBeDisplayedKlt = tracker->getFeaturesForDisplayKlt();
+    }
 #endif
 
-      if (tracker->m_trackerType & DEPTH_NORMAL_TRACKER) {
-        tracker->m_featuresToBeDisplayedDepthNormal = tracker->getFeaturesForDisplayDepthNormal();
-      }
+    if (tracker->m_trackerType & DEPTH_NORMAL_TRACKER) {
+      tracker->m_featuresToBeDisplayedDepthNormal = tracker->getFeaturesForDisplayDepthNormal();
     }
   }
 
@@ -5695,22 +5553,21 @@ void vpMbGenericTracker::track(std::map<std::string, const vpImage<unsigned char
     it != m_mapOfTrackers.end(); ++it) {
     TrackerWrapper *tracker = it->second;
 
-    if (tracker->m_trackerType & EDGE_TRACKER && displayFeatures) {
+    if (tracker->m_trackerType & EDGE_TRACKER) {
       tracker->m_featuresToBeDisplayedEdge = tracker->getFeaturesForDisplayEdge();
     }
 
     tracker->postTracking(mapOfImages[it->first], mapOfPointCloudWidths[it->first], mapOfPointCloudHeights[it->first]);
 
-    if (displayFeatures) {
+    // Features are always updated to be available with getFeaturesForDisplay()
 #if defined(VISP_HAVE_MODULE_KLT) && defined(VISP_HAVE_OPENCV) && defined(HAVE_OPENCV_IMGPROC) && defined(HAVE_OPENCV_VIDEO)
-      if (tracker->m_trackerType & KLT_TRACKER) {
-        tracker->m_featuresToBeDisplayedKlt = tracker->getFeaturesForDisplayKlt();
-      }
+    if (tracker->m_trackerType & KLT_TRACKER) {
+      tracker->m_featuresToBeDisplayedKlt = tracker->getFeaturesForDisplayKlt();
+    }
 #endif
 
-      if (tracker->m_trackerType & DEPTH_NORMAL_TRACKER) {
-        tracker->m_featuresToBeDisplayedDepthNormal = tracker->getFeaturesForDisplayDepthNormal();
-      }
+    if (tracker->m_trackerType & DEPTH_NORMAL_TRACKER) {
+      tracker->m_featuresToBeDisplayedDepthNormal = tracker->getFeaturesForDisplayDepthNormal();
     }
   }
 
@@ -5785,22 +5642,21 @@ void vpMbGenericTracker::track(std::map<std::string, const vpImage<vpRGBa> *> &m
     it != m_mapOfTrackers.end(); ++it) {
     TrackerWrapper *tracker = it->second;
 
-    if (tracker->m_trackerType & EDGE_TRACKER && displayFeatures) {
+    if (tracker->m_trackerType & EDGE_TRACKER) {
       tracker->m_featuresToBeDisplayedEdge = tracker->getFeaturesForDisplayEdge();
     }
 
     tracker->postTracking(mapOfImages[it->first], mapOfPointCloudWidths[it->first], mapOfPointCloudHeights[it->first]);
 
-    if (displayFeatures) {
+    // Features are always updated to be available with getFeaturesForDisplay()
 #if defined(VISP_HAVE_MODULE_KLT) && defined(VISP_HAVE_OPENCV) && defined(HAVE_OPENCV_IMGPROC) && defined(HAVE_OPENCV_VIDEO)
-      if (tracker->m_trackerType & KLT_TRACKER) {
-        tracker->m_featuresToBeDisplayedKlt = tracker->getFeaturesForDisplayKlt();
-      }
+    if (tracker->m_trackerType & KLT_TRACKER) {
+      tracker->m_featuresToBeDisplayedKlt = tracker->getFeaturesForDisplayKlt();
+    }
 #endif
 
-      if (tracker->m_trackerType & DEPTH_NORMAL_TRACKER) {
-        tracker->m_featuresToBeDisplayedDepthNormal = tracker->getFeaturesForDisplayDepthNormal();
-      }
+    if (tracker->m_trackerType & DEPTH_NORMAL_TRACKER) {
+      tracker->m_featuresToBeDisplayedDepthNormal = tracker->getFeaturesForDisplayDepthNormal();
     }
   }
 
@@ -5855,22 +5711,21 @@ void vpMbGenericTracker::track(std::map<std::string, const vpImage<unsigned char
     it != m_mapOfTrackers.end(); ++it) {
     TrackerWrapper *tracker = it->second;
 
-    if (tracker->m_trackerType & EDGE_TRACKER && displayFeatures) {
+    if (tracker->m_trackerType & EDGE_TRACKER) {
       tracker->m_featuresToBeDisplayedEdge = tracker->getFeaturesForDisplayEdge();
     }
 
     tracker->postTracking(mapOfImages[it->first], mapOfPointCloudWidths[it->first], mapOfPointCloudHeights[it->first]);
 
-    if (displayFeatures) {
+    // Features are always updated to be available with getFeaturesForDisplay()
 #if defined(VISP_HAVE_MODULE_KLT) && defined(VISP_HAVE_OPENCV) && defined(HAVE_OPENCV_IMGPROC) && defined(HAVE_OPENCV_VIDEO)
-      if (tracker->m_trackerType & KLT_TRACKER) {
-        tracker->m_featuresToBeDisplayedKlt = tracker->getFeaturesForDisplayKlt();
-      }
+    if (tracker->m_trackerType & KLT_TRACKER) {
+      tracker->m_featuresToBeDisplayedKlt = tracker->getFeaturesForDisplayKlt();
+    }
 #endif
 
-      if (tracker->m_trackerType & DEPTH_NORMAL_TRACKER) {
-        tracker->m_featuresToBeDisplayedDepthNormal = tracker->getFeaturesForDisplayDepthNormal();
-      }
+    if (tracker->m_trackerType & DEPTH_NORMAL_TRACKER) {
+      tracker->m_featuresToBeDisplayedDepthNormal = tracker->getFeaturesForDisplayDepthNormal();
     }
   }
 
@@ -5945,22 +5800,21 @@ void vpMbGenericTracker::track(std::map<std::string, const vpImage<vpRGBa> *> &m
     it != m_mapOfTrackers.end(); ++it) {
     TrackerWrapper *tracker = it->second;
 
-    if (tracker->m_trackerType & EDGE_TRACKER && displayFeatures) {
+    if (tracker->m_trackerType & EDGE_TRACKER) {
       tracker->m_featuresToBeDisplayedEdge = tracker->getFeaturesForDisplayEdge();
     }
 
     tracker->postTracking(mapOfImages[it->first], mapOfPointCloudWidths[it->first], mapOfPointCloudHeights[it->first]);
 
-    if (displayFeatures) {
+    // Features are always updated to be available with getFeaturesForDisplay()
 #if defined(VISP_HAVE_MODULE_KLT) && defined(VISP_HAVE_OPENCV) && defined(HAVE_OPENCV_IMGPROC) && defined(HAVE_OPENCV_VIDEO)
-      if (tracker->m_trackerType & KLT_TRACKER) {
-        tracker->m_featuresToBeDisplayedKlt = tracker->getFeaturesForDisplayKlt();
-      }
+    if (tracker->m_trackerType & KLT_TRACKER) {
+      tracker->m_featuresToBeDisplayedKlt = tracker->getFeaturesForDisplayKlt();
+    }
 #endif
 
-      if (tracker->m_trackerType & DEPTH_NORMAL_TRACKER) {
-        tracker->m_featuresToBeDisplayedDepthNormal = tracker->getFeaturesForDisplayDepthNormal();
-      }
+    if (tracker->m_trackerType & DEPTH_NORMAL_TRACKER) {
+      tracker->m_featuresToBeDisplayedDepthNormal = tracker->getFeaturesForDisplayDepthNormal();
     }
   }
 
@@ -6366,6 +6220,7 @@ void vpMbGenericTracker::TrackerWrapper::computeVVSWeights()
   }
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpMbGenericTracker::TrackerWrapper::display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo,
   const vpCameraParameters &cam, const vpColor &col,
   unsigned int thickness, bool displayFullModel)
@@ -6446,10 +6301,12 @@ void vpMbGenericTracker::TrackerWrapper::display(const vpImage<unsigned char> &I
     ) {
     if (useOgre)
       faces.displayOgre(cMo);
-}
+  }
 #endif
 }
+#endif
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpMbGenericTracker::TrackerWrapper::display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo,
   const vpCameraParameters &cam, const vpColor &col,
   unsigned int thickness, bool displayFullModel)
@@ -6530,9 +6387,10 @@ void vpMbGenericTracker::TrackerWrapper::display(const vpImage<vpRGBa> &I, const
     ) {
     if (useOgre)
       faces.displayOgre(cMo);
-}
+  }
 #endif
 }
+#endif
 
 std::vector<std::vector<double> > vpMbGenericTracker::TrackerWrapper::getFeaturesForDisplay()
 {

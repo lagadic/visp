@@ -240,6 +240,7 @@ bool vpMbtPolygon::isVisible(const vpHomogeneousMatrix &cMo, double alpha, const
   \code
   #include <visp3/io/vpImageIo.h>
   #include <visp3/mbt/vpMbEdgeTracker.h>
+  #include <visp3/mbt/vpMbTrackerDisplay.h>
 
   #ifdef ENABLE_VISP_NAMESPACE
   using namespace VISP_NAMESPACE_NAME;
@@ -261,7 +262,7 @@ bool vpMbtPolygon::isVisible(const vpHomogeneousMatrix &cMo, double alpha, const
     tracker.setMinLineLengthThresh(20.);
     tracker.setMinPolygonAreaThresh(20.*20.);
 
-    tracker.initClick(I, object+".init" );
+    vpMbTrackerDisplay::initClick(I, tracker, object+".init" );
 
     while (true) {
       // tracking loop

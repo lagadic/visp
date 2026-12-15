@@ -57,6 +57,7 @@
 #include <visp3/io/vpParseArgv.h>
 #include <visp3/io/vpVideoReader.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 
 #define GETOPTARGS "X:M:i:n:dchfolwvpT:e:u:"
 
@@ -538,7 +539,6 @@ int main(int argc, const char **argv)
     loadConfiguration(tracker, configFile_depth);
 
     // Display the moving edges, and the Klt points
-    tracker->setDisplayFeatures(displayFeatures);
 
     // Tells if the tracker has to use Ogre3D for visibility tests
     tracker->setOgreVisibilityTest(useOgre);
@@ -554,10 +554,12 @@ int main(int argc, const char **argv)
     // Tells if the tracker has to compute the projection error
     tracker->setProjectionErrorComputation(projectionError);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     // For generic projection error computation
     tracker->setProjectionErrorDisplay(true);
     tracker->setProjectionErrorDisplayArrowLength(30);
     tracker->setProjectionErrorDisplayArrowThickness(2);
+#endif
 
     // Retrieve the camera parameters from the tracker
     dynamic_cast<vpMbGenericTracker *>(tracker)->getCameraParameters(cam);
@@ -586,10 +588,13 @@ int main(int argc, const char **argv)
 
     if (opt_display && opt_click_allowed) {
       // Initialise the tracker by clicking on the image
-      dynamic_cast<vpMbGenericTracker *>(tracker)->initClick(I_depth, initFile, true);
+      vpMbGenericTrackerDisplay::initClick(I_depth, *dynamic_cast<vpMbGenericTracker *>(tracker), initFile, true);
       dynamic_cast<vpMbGenericTracker *>(tracker)->getPose(cMo);
       // display the 3D model at the given pose
-      dynamic_cast<vpMbGenericTracker *>(tracker)->display(I_depth, cMo, cam, vpColor::red);
+      if (displayFeatures) {
+        vpMbGenericTrackerDisplay::displayFeatures(I_depth, *dynamic_cast<vpMbGenericTracker *>(tracker));
+      }
+      vpMbGenericTrackerDisplay::display(I_depth, *dynamic_cast<vpMbGenericTracker *>(tracker), cMo, cam, vpColor::red);
     }
     else {
       vpHomogeneousMatrix cMoi(0.04431452054, 0.09294637757, 0.3357760654, -2.677922443, 0.121297639, -0.6028463357);
@@ -699,7 +704,10 @@ int main(int argc, const char **argv)
 
         if (opt_display) {
           // display the 3D model
-          dynamic_cast<vpMbGenericTracker *>(tracker)->display(I_depth, cMo, cam, vpColor::darkRed);
+          if (displayFeatures) {
+            vpMbGenericTrackerDisplay::displayFeatures(I_depth, *dynamic_cast<vpMbGenericTracker *>(tracker));
+          }
+          vpMbGenericTrackerDisplay::display(I_depth, *dynamic_cast<vpMbGenericTracker *>(tracker), cMo, cam, vpColor::darkRed);
           // display the frame
           vpDisplay::displayFrame(I_depth, cMo, cam, 0.05);
           // computation time

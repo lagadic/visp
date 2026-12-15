@@ -4,6 +4,7 @@
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/io/vpVideoReader.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 #include <visp3/vision/vpKeyPoint.h>
 
 int main(int argc, char **argv)
@@ -96,8 +97,7 @@ int main(int argc, char **argv)
       tracker.loadModel(objectname + ".cao");
     else if (vpIoTools::checkFilename(objectname + ".wrl"))
       tracker.loadModel(objectname + ".wrl");
-    tracker.setDisplayFeatures(true);
-    tracker.initClick(I, objectname + ".init", true);
+    vpMbGenericTrackerDisplay::initClick(I, tracker, objectname + ".init", true);
     tracker.track(I);
     //! [MBT code]
 
@@ -208,7 +208,8 @@ int main(int argc, char **argv)
         tracker.setPose(I, cMo);
         //! [Tracker set pose]
         //! [Display]
-        tracker.display(I, cMo, cam, vpColor::red, 2);
+        vpMbGenericTrackerDisplay::displayFeatures(I, tracker);
+        vpMbGenericTrackerDisplay::display(I, tracker, cMo, cam, vpColor::red, 2);
         vpDisplay::displayFrame(I, cMo, cam, 0.025, vpColor::none, 3);
         //! [Display]
       }

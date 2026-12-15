@@ -317,6 +317,7 @@ void vpMbDepthDenseTracker::computeVVSWeights()
   m_robust_depthDense.MEstimator(m_error_depthDense, m_w_depthDense, 1e-3);
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpMbDepthDenseTracker::display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo,
                                     const vpCameraParameters &cam, const vpColor &col, unsigned int thickness,
                                     bool displayFullModel)
@@ -348,6 +349,7 @@ void vpMbDepthDenseTracker::display(const vpImage<vpRGBa> &I, const vpHomogeneou
     }
   }
 }
+#endif
 
 /*!
   Return a list of primitives parameters to display the model at a given pose and camera parameters.

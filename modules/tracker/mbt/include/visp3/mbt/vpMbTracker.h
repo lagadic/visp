@@ -75,6 +75,8 @@
 #endif
 
 BEGIN_VISP_NAMESPACE
+class vpMbTrackerDisplay;
+class vpMbGenericTrackerDisplay;
 /*!
   \class vpMbTracker
   \ingroup group_mbt_trackers
@@ -108,6 +110,9 @@ BEGIN_VISP_NAMESPACE
 */
 class VISP_EXPORT vpMbTracker
 {
+  friend class vpMbTrackerDisplay;
+  friend class vpMbGenericTrackerDisplay;
+
 public:
   typedef enum { GAUSS_NEWTON_OPT = 0, LEVENBERG_MARQUARDT_OPT = 1 } vpMbtOptimizationMethod;
 
@@ -437,7 +442,7 @@ public:
 
   // initializer
 
-#ifdef VISP_HAVE_MODULE_GUI
+#if defined(VISP_HAVE_MODULE_GUI) && defined(VISP_BUILD_EMBEDDED_DISPLAY)
   virtual void initClick(const vpImage<unsigned char> &I, const std::string &initFile, bool displayHelp = false,
                          const vpHomogeneousMatrix &T = vpHomogeneousMatrix());
   virtual void initClick(const vpImage<vpRGBa> &I_color, const std::string &initFile, bool displayHelp = false,
@@ -525,8 +530,13 @@ public:
     in the virtual visual servoing scheme.
 
     \param displayF : set it to true to display the features.
+
+    \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+    Use rather vpMbTrackerDisplay::displayFeatures() that is always available.
   */
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   virtual void setDisplayFeatures(bool displayF) { displayFeatures = displayF; }
+#endif
 
   virtual void setEstimatedDoF(const vpColVector &v);
 
@@ -595,8 +605,11 @@ public:
   */
   virtual void setProjectionErrorComputation(const bool &flag) { computeProjError = flag; }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
    * Display or not gradient and model orientation when computing the projection error.
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
    */
   virtual void setProjectionErrorDisplay(bool display) { m_projectionErrorDisplay = display; }
 
@@ -615,6 +628,7 @@ public:
   {
     m_projectionErrorDisplayThickness = thickness;
   }
+#endif
 
   /*!
    * Allows to enable global scanline visibility test for all the faces.
@@ -678,6 +692,7 @@ public:
 
   /* PURE VIRTUAL METHODS */
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
     Display the 3D model at a given position using the given camera parameters
     on a grey level image.
@@ -689,6 +704,9 @@ public:
     \param thickness : The thickness of the lines.
     \param displayFullModel : If true, the full model is displayed (even the
     non visible surfaces).
+
+    \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+    Use rather vpMbTrackerDisplay::display() that is always available.
   */
   virtual void display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                        const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) = 0;
@@ -703,9 +721,22 @@ public:
     \param thickness : The thickness of the lines.
     \param displayFullModel : If true, the full model is displayed (even the
     non visible surfaces).
+
+    \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+    Use rather vpMbTrackerDisplay::display() that is always available.
   */
   virtual void display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                        const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) = 0;
+#endif
+
+  /*!
+    Return a list of features parameters for display, that are updated during the tracking.
+    The first element of each feature gives its type: 0 for a moving-edge, 1 for a KLT point and 2 for a depth
+    normal. The default implementation returns an empty list.
+
+    \sa vpMbTrackerDisplay::displayFeatures()
+  */
+  virtual std::vector<std::vector<double> > getFeaturesForDisplay() { return std::vector<std::vector<double> >(); }
 
   virtual std::vector<std::vector<double> > getModelForDisplay(unsigned int width, unsigned int height,
                                                                const vpHomogeneousMatrix &cMo,
@@ -858,7 +889,7 @@ protected:
   virtual void initCircle(const vpPoint &p1, const vpPoint &p2, const vpPoint &p3, double radius, int idFace = 0,
                           const std::string &name = "") = 0;
 
-#ifdef VISP_HAVE_MODULE_GUI
+#if defined(VISP_HAVE_MODULE_GUI) && defined(VISP_BUILD_EMBEDDED_DISPLAY)
   virtual void initClick(const vpImage<unsigned char> *const I, const vpImage<vpRGBa> *const I_color,
                          const std::string &initFile, bool displayHelp = false,
                          const vpHomogeneousMatrix &od_M_o = vpHomogeneousMatrix());

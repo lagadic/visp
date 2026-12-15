@@ -50,6 +50,7 @@
 #include <visp3/core/vpIoTools.h>
 #include <visp3/io/vpImageIo.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 
 // #define DEBUG_DISPLAY // uncomment to check that the tracking is correct
 #ifdef DEBUG_DISPLAY
@@ -144,7 +145,6 @@ void configureTracker(vpMbGenericTracker &tracker, vpCameraParameters &cam)
 #endif
   tracker.getCameraParameters(cam);
   tracker.loadModel(modelFile);
-  tracker.setDisplayFeatures(true);
 
   const vpPoseVector initPose(0.02231950571, 0.1071368004, 0.5071128378, 2.100485509, 1.146812236, -0.4560126437);
   vpImage<unsigned char> I;
@@ -173,7 +173,8 @@ TEST_CASE("Check MBT determinism sequential", "[MBT_determinism]")
 
 #ifdef DEBUG_DISPLAY
     vpDisplay::display(I);
-    tracker1.display(I, cMo1, cam, vpColor::red, 3);
+    vpMbGenericTrackerDisplay::displayFeatures(I, tracker1);
+    vpMbGenericTrackerDisplay::display(I, tracker1, cMo1, cam, vpColor::red, 3);
     vpDisplay::displayFrame(I, cMo1, cam, 0.05, vpColor::none, 3);
     vpDisplay::flush(I);
 #endif
@@ -190,7 +191,8 @@ TEST_CASE("Check MBT determinism sequential", "[MBT_determinism]")
 
 #ifdef DEBUG_DISPLAY
     vpDisplay::display(I);
-    tracker2.display(I, cMo2, cam, vpColor::red, 3);
+    vpMbGenericTrackerDisplay::displayFeatures(I, tracker2);
+    vpMbGenericTrackerDisplay::display(I, tracker2, cMo2, cam, vpColor::red, 3);
     vpDisplay::displayFrame(I, cMo2, cam, 0.05, vpColor::none, 3);
     vpDisplay::flush(I);
 #endif

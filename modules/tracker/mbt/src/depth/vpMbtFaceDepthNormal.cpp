@@ -1153,6 +1153,7 @@ void vpMbtFaceDepthNormal::computeInteractionMatrix(const vpHomogeneousMatrix &c
   L[2][5] = 0.0;
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpMbtFaceDepthNormal::display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo,
                                    const vpCameraParameters &cam, const vpColor &col, unsigned int thickness,
                                    bool displayFullModel)
@@ -1290,6 +1291,7 @@ void vpMbtFaceDepthNormal::displayFeature(const vpImage<vpRGBa> &I, const vpHomo
     vpDisplay::displayArrow(I, im_centroid, im_extremity, vpColor::red, 4, 2, thickness);
   }
 }
+#endif
 
 void vpMbtFaceDepthNormal::estimateFeatures(const std::vector<double> &point_cloud_face, const vpHomogeneousMatrix &cMo,
                                             vpColVector &x_estimated, std::vector<double> &w)

@@ -1081,9 +1081,8 @@ void vpMbEdgeTracker::track(const vpImage<unsigned char> &I)
 
         testTracking();
 
-        if (displayFeatures) {
-          m_featuresToBeDisplayedEdge = getFeaturesForDisplayEdge();
-        }
+        // Features are always updated to be available with getFeaturesForDisplay()
+        m_featuresToBeDisplayedEdge = getFeaturesForDisplayEdge();
 
         // Looking for new visible face
         bool newvisibleface = false;
@@ -1284,6 +1283,7 @@ void vpMbEdgeTracker::loadConfigFile(const std::string &configFile, bool verbose
 #endif
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Display the 3D model from a given position of the camera.
 
@@ -1370,6 +1370,7 @@ void vpMbEdgeTracker::display(const vpImage<vpRGBa> &I, const vpHomogeneousMatri
     faces.displayOgre(cMo);
 #endif
 }
+#endif
 
 std::vector<std::vector<double> > vpMbEdgeTracker::getFeaturesForDisplayEdge()
 {
@@ -1403,6 +1404,14 @@ std::vector<std::vector<double> > vpMbEdgeTracker::getFeaturesForDisplayEdge()
 
   return features;
 }
+
+/*!
+  Return the moving-edges used during the last tracking, as a list of features parameters.
+  Parameters are: <feature id (here 0 for ME)>, <pt.i()>, <pt.j()>, <state>.
+
+  \sa vpMbTrackerDisplay::displayFeatures()
+*/
+std::vector<std::vector<double> > vpMbEdgeTracker::getFeaturesForDisplay() { return m_featuresToBeDisplayedEdge; }
 
 /*!
   Return a list of primitives parameters to display the model at a given pose and camera parameters.
@@ -1456,6 +1465,7 @@ std::vector<std::vector<double> > vpMbEdgeTracker::getModelForDisplay(unsigned i
   return models;
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpMbEdgeTracker::displayFeaturesOnImage(const vpImage<unsigned char> &I)
 {
   for (size_t i = 0; i < m_featuresToBeDisplayedEdge.size(); i++) {
@@ -1525,6 +1535,7 @@ void vpMbEdgeTracker::displayFeaturesOnImage(const vpImage<vpRGBa> &I)
     }
   }
 }
+#endif
 
 /*!
   Initialize the moving edge thanks to a given pose of the camera.

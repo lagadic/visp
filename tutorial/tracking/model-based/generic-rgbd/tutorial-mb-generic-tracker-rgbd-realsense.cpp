@@ -11,6 +11,7 @@
 #include <visp3/core/vpIoTools.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 #include <visp3/sensor/vpRealSense2.h>
 #include <visp3/vision/vpKeyPoint.h>
 
@@ -340,11 +341,12 @@ int main(int argc, char *argv[])
     tracker.setCameraParameters(cam_depth);
   }
 
-  tracker.setDisplayFeatures(true);
   tracker.setOgreVisibilityTest(use_ogre);
   tracker.setScanLineVisibilityTest(use_scanline);
   tracker.setProjectionErrorComputation(true);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   tracker.setProjectionErrorDisplay(display_projection_error);
+#endif
 
 #if ((VISP_HAVE_OPENCV_VERSION < 0x050000) && defined(HAVE_OPENCV_XFEATURES2D)) || ((VISP_HAVE_OPENCV_VERSION >= 0x050000) && defined(HAVE_OPENCV_FEATURES))
   std::string detectorName = "SIFT";
@@ -377,13 +379,13 @@ int main(int argc, char *argv[])
   }
   else {
     if ((use_edges || use_klt) && (use_depth != DEPTH_UNUSED)) {
-      tracker.initClick(mapOfImages, mapOfInitFiles, true);
+      vpMbGenericTrackerDisplay::initClick(mapOfImages, tracker, mapOfInitFiles, true);
     }
     else if (use_edges || use_klt) {
-      tracker.initClick(I_gray, init_file, true);
+      vpMbGenericTrackerDisplay::initClick(I_gray, tracker, init_file, true);
     }
     else if (use_depth != DEPTH_UNUSED) {
-      tracker.initClick(I_depth, init_file, true);
+      vpMbGenericTrackerDisplay::initClick(I_depth, tracker, init_file, true);
     }
 
     if (learn)
@@ -464,12 +466,7 @@ int main(int argc, char *argv[])
 
       // Run the tracker
       try {
-        if (run_auto_init) {
-          // Turn display features off just after auto init to not display wrong moving-edge if the tracker fails
-          tracker.setDisplayFeatures(false);
-
-          run_auto_init = false;
-        }
+        run_auto_init = false;
         if ((use_edges || use_klt) && (use_depth != DEPTH_UNUSED)) {
           tracker.track(mapOfImages, mapOfPointclouds, mapOfWidths, mapOfHeights);
         }
@@ -510,20 +507,20 @@ int main(int argc, char *argv[])
 
       // Display tracking results
       if (!tracking_failed) {
-        // Turn display features on
-        tracker.setDisplayFeatures(true);
-
         if ((use_edges || use_klt) && (use_depth != DEPTH_UNUSED)) {
-          tracker.display(I_gray, I_depth, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 3);
+          vpMbGenericTrackerDisplay::displayFeatures(I_gray, I_depth, tracker);
+          vpMbGenericTrackerDisplay::display(I_gray, I_depth, tracker, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 3);
           vpDisplay::displayFrame(I_gray, cMo, cam_color, 0.05, vpColor::none, 3);
           vpDisplay::displayFrame(I_depth, depth_M_color * cMo, cam_depth, 0.05, vpColor::none, 3);
         }
         else if (use_edges || use_klt) {
-          tracker.display(I_gray, cMo, cam_color, vpColor::red, 3);
+          vpMbGenericTrackerDisplay::displayFeatures(I_gray, tracker);
+          vpMbGenericTrackerDisplay::display(I_gray, tracker, cMo, cam_color, vpColor::red, 3);
           vpDisplay::displayFrame(I_gray, cMo, cam_color, 0.05, vpColor::none, 3);
         }
         else if (use_depth != DEPTH_UNUSED) {
-          tracker.display(I_depth, cMo, cam_depth, vpColor::red, 3);
+          vpMbGenericTrackerDisplay::displayFeatures(I_depth, tracker);
+          vpMbGenericTrackerDisplay::display(I_depth, tracker, cMo, cam_depth, vpColor::red, 3);
           vpDisplay::displayFrame(I_depth, cMo, cam_depth, 0.05, vpColor::none, 3);
         }
 

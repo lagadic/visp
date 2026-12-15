@@ -539,6 +539,7 @@ void vpMbtDistanceCylinder::reinitMovingEdge(const vpImage<unsigned char> &I, co
   Reinit = false;
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Display the cylinder. The 3D cylinder is projected into the image.
 
@@ -588,6 +589,7 @@ void vpMbtDistanceCylinder::display(const vpImage<vpRGBa> &I, const vpHomogeneou
     vpDisplay::displayLine(I, ip1, ip2, col, thickness);
   }
 }
+#endif
 
 /*!
   Return a list of features parameters for display.
@@ -743,6 +745,7 @@ std::vector<std::vector<double> > vpMbtDistanceCylinder::getModelForDisplay(unsi
   return models;
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
     Enable to display the points along the lines with a color corresponding to
    their state.
@@ -776,6 +779,7 @@ void vpMbtDistanceCylinder::displayMovingEdges(const vpImage<vpRGBa> &I)
     meline2->display(I);
   }
 }
+#endif
 
 /*!
   Initialize the size of the interaction matrix and the error vector.
@@ -803,6 +807,9 @@ void vpMbtDistanceCylinder::initInteractionMatrixError()
 void vpMbtDistanceCylinder::computeInteractionMatrixError(const vpHomogeneousMatrix &cMo,
                                                           const vpImage<unsigned char> &I)
 {
+#if !defined(VISP_BUILD_EMBEDDED_DISPLAY)
+  (void)I;
+#endif
   if (isvisible) {
     // Perspective projection
     c->changeFrame(cMo);
@@ -822,10 +829,12 @@ void vpMbtDistanceCylinder::computeInteractionMatrixError(const vpHomogeneousMat
       std::cout << "Problem projection circle 2\n";
     }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     bool disp = false;
     bool disp2 = false;
     if (disp || disp2)
       vpDisplay::flush(I);
+#endif
 
     // Build the lines
     vpFeatureBuilder::create(featureline2, *c, vpCylinder::line2);
@@ -871,8 +880,10 @@ void vpMbtDistanceCylinder::computeInteractionMatrixError(const vpHomogeneousMat
       }
       error[j] = rho1 - (x * co1 + y * si1);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
       if (disp)
         vpDisplay::displayCross(I, it->m_i, it->m_j, static_cast<unsigned int>(error[j] * 100), vpColor::orange, 1);
+#endif
 
       j++;
     }
@@ -895,8 +906,10 @@ void vpMbtDistanceCylinder::computeInteractionMatrixError(const vpHomogeneousMat
       }
       error[j] = rho2 - (x * co2 + y * si2);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
       if (disp)
         vpDisplay::displayCross(I, it->m_i, it->m_j, static_cast<unsigned int>(error[j] * 100), vpColor::red, 1);
+#endif
 
       j++;
     }

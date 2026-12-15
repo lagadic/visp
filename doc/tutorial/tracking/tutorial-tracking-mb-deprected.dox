@@ -171,10 +171,6 @@ It is also possible to modify the code to load the cad model in vrml format from
 tracker->loadModel(objectname + ".wrl");
 \endcode
 
-Once the model of the object to track is loaded, with the next line the display in the image window of additional
-drawings in overlay such as the moving edges positions, is then enabled by:
-\snippet tutorial-mb-tracker.cpp Set display
-
 Now we have to initialize the tracker. With the next line we choose to use a user interaction.
 \snippet tutorial-mb-tracker.cpp Init
 
@@ -213,7 +209,8 @@ Next, in the infinite while loop, after displaying the next image, we track the 
 The result of the tracking is a pose \c cMo that can be obtained by:
 \snippet tutorial-mb-tracker.cpp Get pose
 
-Next lines are used first to retrieve the camera parameters used by the tracker, then to display the visible part of
+Next lines are used first to retrieve the camera parameters used by the tracker, then to display with
+vpMbTrackerDisplay the features used during the tracking, such as the moving edges positions, and the visible part of
 the cad model using red lines with 2 as thickness, and finally to display the object frame at the estimated position
 \c cMo. Each axis of the frame are 0.025 meters long. Using vpColor::none indicates that x-axis is displayed in red,
 y-axis in green, while z-axis in blue. The thickness of the axis is 3.

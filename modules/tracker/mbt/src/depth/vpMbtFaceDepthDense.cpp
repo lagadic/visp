@@ -956,6 +956,7 @@ void vpMbtFaceDepthDense::computeROI(const vpHomogeneousMatrix &cMo, unsigned in
   }
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpMbtFaceDepthDense::display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo,
                                   const vpCameraParameters &cam, const vpColor &col, unsigned int thickness,
                                   bool displayFullModel)
@@ -993,6 +994,7 @@ void vpMbtFaceDepthDense::displayFeature(const vpImage<vpRGBa> & /*I*/, const vp
                                          const vpCameraParameters & /*cam*/, const double /*scale*/,
                                          const unsigned int /*thickness*/)
 { }
+#endif
 
 /*!
   Return a list of line parameters to display the primitive at a given pose and camera parameters.

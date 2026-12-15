@@ -14,6 +14,7 @@
 #include <visp3/detection/vpDetectorAprilTag.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 #include <visp3/sensor/vpRealSense2.h>
 
 #ifdef ENABLE_VISP_NAMESPACE
@@ -104,7 +105,8 @@ state_t track(const vpImage<unsigned char> &I, vpMbGenericTracker &tracker, doub
   }
 
   // Display
-  tracker.display(I, cMo, cam, vpColor::red, 2);
+  vpMbGenericTrackerDisplay::displayFeatures(I, tracker);
+  vpMbGenericTrackerDisplay::display(I, tracker, cMo, cam, vpColor::red, 2);
   vpDisplay::displayFrame(I, cMo, cam, 0.025, vpColor::none, 3);
   vpDisplay::displayText(I, 40, 20, "State: tracking in progress", vpColor::red);
   {
@@ -151,7 +153,8 @@ state_t track(std::map<std::string, const vpImage<unsigned char> *> mapOfImages,
   }
 
   // Display
-  tracker.display(I_gray, I_depth, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 3);
+  vpMbGenericTrackerDisplay::displayFeatures(I_gray, I_depth, tracker);
+  vpMbGenericTrackerDisplay::display(I_gray, I_depth, tracker, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 3);
   vpDisplay::displayFrame(I_gray, cMo, cam_color, 0.05, vpColor::none, 3);
   vpDisplay::displayFrame(I_depth, depth_M_color * cMo, cam_depth, 0.05, vpColor::none, 3);
 
@@ -495,7 +498,6 @@ int main(int argc, const char **argv)
       tracker.setAngleAppear(vpMath::rad(70));
       tracker.setAngleDisappear(vpMath::rad(80));
     }
-    tracker.setDisplayFeatures(true);
 
     vpHomogeneousMatrix cMo;
     state_t state = state_detection;

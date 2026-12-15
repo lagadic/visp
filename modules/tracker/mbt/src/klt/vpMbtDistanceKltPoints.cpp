@@ -501,6 +501,7 @@ void vpMbtDistanceKltPoints::removeOutliers(const vpColVector &_w, const double 
   }
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Display the primitives tracked for the face.
 
@@ -576,6 +577,7 @@ void vpMbtDistanceKltPoints::display(const vpImage<vpRGBa> &I, const vpHomogeneo
     vpDisplay::displayLine(I, ip1, ip2, col, thickness);
   }
 }
+#endif
 
 /*!
   Return a list of features parameters for display.

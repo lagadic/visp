@@ -935,9 +935,8 @@ void vpMbKltTracker::track(const vpImage<unsigned char> &I)
   if (postTracking(I, m_w_klt))
     reinit(I);
 
-  if (displayFeatures) {
-    m_featuresToBeDisplayedKlt = getFeaturesForDisplayKlt();
-  }
+  // Features are always updated to be available with getFeaturesForDisplay()
+  m_featuresToBeDisplayedKlt = getFeaturesForDisplayKlt();
 }
 
 /*!
@@ -1080,6 +1079,7 @@ void vpMbKltTracker::loadConfigFile(const std::string &configFile, bool verbose)
 #endif
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Display the 3D model at a given position using the given camera parameters
 
@@ -1186,6 +1186,7 @@ void vpMbKltTracker::display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix
     faces.displayOgre(cMo);
 #endif
 }
+#endif
 
 std::vector<std::vector<double> > vpMbKltTracker::getFeaturesForDisplayKlt()
 {
@@ -1212,6 +1213,14 @@ std::vector<std::vector<double> > vpMbKltTracker::getFeaturesForDisplayKlt()
 
   return features;
 }
+
+/*!
+  Return the KLT points used during the last tracking, as a list of features parameters.
+  Parameters are: <feature id (here 1 for KLT)>, <pt.i()>, <pt.j()>, <klt_id.i()>, <klt_id.j()>, <klt_id.id>.
+
+  \sa vpMbTrackerDisplay::displayFeatures()
+*/
+std::vector<std::vector<double> > vpMbKltTracker::getFeaturesForDisplay() { return m_featuresToBeDisplayedKlt; }
 
 /*!
   Return a list of primitives parameters to display the model at a given pose and camera parameters.

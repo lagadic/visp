@@ -47,6 +47,7 @@
 #include <visp3/core/vpIoTools.h>
 #include <visp3/io/vpImageIo.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 
 // #define DEBUG_DISPLAY // uncomment to check that the tracking is correct
 #ifdef DEBUG_DISPLAY
@@ -355,7 +356,6 @@ TEST_CASE("Benchmark generic tracker", "[benchmark]")
 
         vpDisplayX d_color(I, 0, 0, "Color image");
         vpDisplayX d_depth(I_depth, I.getWidth(), 0, "Depth image");
-        tracker.setDisplayFeatures(true);
 #endif
         {
           tracker.initFromPose(images.front(), cMo_truth_all.front());
@@ -381,7 +381,8 @@ TEST_CASE("Benchmark generic tracker", "[benchmark]")
             cMo = tracker.getPose();
 
 #ifdef DEBUG_DISPLAY
-            tracker.display(I, I_depth, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 3);
+            vpMbGenericTrackerDisplay::displayFeatures(I, I_depth, tracker);
+            vpMbGenericTrackerDisplay::display(I, I_depth, tracker, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 3);
             vpDisplay::displayFrame(I, cMo, cam_color, 0.05, vpColor::none, 3);
             vpDisplay::displayFrame(I_depth, depth_M_color * cMo, cam_depth, 0.05, vpColor::none, 3);
             vpDisplay::displayText(I, 20, 20, benchmarkNames[idx], vpColor::red);

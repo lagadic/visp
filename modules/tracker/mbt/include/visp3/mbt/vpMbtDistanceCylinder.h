@@ -159,12 +159,14 @@ public:
 
   void computeInteractionMatrixError(const vpHomogeneousMatrix &cMo, const vpImage<unsigned char> &I);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   void display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false);
   void display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false);
   void displayMovingEdges(const vpImage<unsigned char> &I);
   void displayMovingEdges(const vpImage<vpRGBa> &I);
+#endif
 
   /*!
    Get the camera parameters.

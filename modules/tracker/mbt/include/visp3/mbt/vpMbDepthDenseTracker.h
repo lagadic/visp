@@ -68,11 +68,13 @@ public:
   virtual ~vpMbDepthDenseTracker() VP_OVERRIDE;
   vpMbDepthDenseTracker &operator=(const vpMbDepthDenseTracker &tracker);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   virtual void display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                        const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) VP_OVERRIDE;
 
   virtual void display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                        const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) VP_OVERRIDE;
+#endif
 
   virtual inline vpColVector getError() const VP_OVERRIDE { return m_error_depthDense; }
 

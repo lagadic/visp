@@ -187,10 +187,12 @@ unsigned int vpMbtMeLine::seekExtremities(const vpImage<unsigned char> &I)
     iP.set_ij(id1, jd1);
 
     if ((id1 < imin) || (id1 > imax) || (jd1 < jmin) || (jd1 > jmax)) {
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
       if (vpDEBUG_ENABLE(3)) {
         vpDisplay::displayCross(I, static_cast<int>(id1), static_cast<int>(jd1), 15, vpColor::cyan);
         vpDisplay::flush(I);
       }
+#endif
     }
     // First test to ensure that iP coordinates are > 0 before casting to unsigned int
     else if (!outOfImage(iP, 5, nbrows, nbcols)) {
@@ -210,14 +212,18 @@ unsigned int vpMbtMeLine::seekExtremities(const vpImage<unsigned char> &I)
         if (P.getState() == vpMeSite::NO_SUPPRESSION) {
           m_meList.push_front(P);
           nb_added_points++;
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
           if (vpDEBUG_ENABLE(3)) {
             vpDisplay::displayCross(I, iP, 5, vpColor::green);
           }
+#endif
         }
         else {
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
           if (vpDEBUG_ENABLE(3)) {
             vpDisplay::displayCross(I, iP, 10, vpColor::blue);
           }
+#endif
         }
       }
     }
@@ -235,10 +241,12 @@ unsigned int vpMbtMeLine::seekExtremities(const vpImage<unsigned char> &I)
     iP.set_j(jd2);
 
     if ((id2 < imin) || (id2 > imax) || (jd2 < jmin) || (jd2 > jmax)) {
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
       if (vpDEBUG_ENABLE(3)) {
         vpDisplay::displayCross(I, static_cast<int>(id2), static_cast<int>(jd2), 5, vpColor::cyan);
         vpDisplay::flush(I);
       }
+#endif
     }
     // First test to ensure that iP coordinates are > 0 before casting to unsigned int
     else if (!outOfImage(iP, 5, nbrows, nbcols)) {
@@ -258,14 +266,18 @@ unsigned int vpMbtMeLine::seekExtremities(const vpImage<unsigned char> &I)
         if (P.getState() == vpMeSite::NO_SUPPRESSION) {
           m_meList.push_back(P);
           nb_added_points++;
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
           if (vpDEBUG_ENABLE(3)) {
             vpDisplay::displayCross(I, iP, 5, vpColor::green);
           }
+#endif
         }
         else {
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
           if (vpDEBUG_ENABLE(3)) {
             vpDisplay::displayCross(I, iP, 10, vpColor::blue);
           }
+#endif
         }
       }
     }
@@ -418,6 +430,7 @@ void vpMbtMeLine::computeProjectionError(const vpImage<unsigned char> &I, double
       double angle1 = acos(vecLine * vecGrad);
       double angle2 = acos(vecLine * (-vecGrad));
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
       if (display) {
         vpDisplay::displayArrow(I, it->get_i(), it->get_j(), static_cast<int>(it->get_i() + length * cos(deltaNormalized)),
                                 static_cast<int>(it->get_j() + length * sin(deltaNormalized)), vpColor::blue,
@@ -433,6 +446,11 @@ void vpMbtMeLine::computeProjectionError(const vpImage<unsigned char> &I, double
                                   length >= 20 ? length / 5 : 4, length >= 20 ? length / 10 : 2, thickness);
         }
       }
+#else
+      (void)display;
+      (void)length;
+      (void)thickness;
+#endif
 
       sumErrorRad += std::min<double>(angle1, angle2);
 

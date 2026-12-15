@@ -33,6 +33,7 @@
 #include <visp3/vision/vpKeyPoint.h>
 //! [Include]
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 //! [Include]
 
 #if (VISP_HAVE_OPENCV_VERSION < 0x030000) && defined(HAVE_OPENCV_HIGHGUI)
@@ -326,16 +327,15 @@ int main(int argc, char **argv)
     //! [Load cao]
     tracker.loadModel(objectname + ".cao");
     //! [Load cao]
-    //! [Set display]
-    tracker.setDisplayFeatures(true);
-    //! [Set display]
     //! [Set visibility algorithm]
     tracker.setOgreVisibilityTest(opt_use_ogre);
     tracker.setScanLineVisibilityTest(opt_use_scanline);
     //! [Set visibility algorithm]
     //! [Set projection error computation]
     tracker.setProjectionErrorComputation(true);
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     tracker.setProjectionErrorDisplay(opt_display_projection_error);
+#endif
     //! [Set projection error computation]
 
 #if defined(VISP_HAVE_OPENCV) && \
@@ -379,7 +379,7 @@ int main(int argc, char **argv)
       keypoint.loadLearningData(opt_learning_data, true);
     }
     else {
-      tracker.initClick(I, objectname + ".init", true);
+      vpMbGenericTrackerDisplay::initClick(I, tracker, objectname + ".init", true);
     }
 
     bool learn_position = false;
@@ -421,17 +421,12 @@ int main(int argc, char **argv)
       else if (tracking_failed) {
         // Manual init
         tracking_failed = false;
-        tracker.initClick(I, objectname + ".init", true);
+        vpMbGenericTrackerDisplay::initClick(I, tracker, objectname + ".init", true);
       }
 
       // Run the tracker
       try {
-        if (run_auto_init) {
-          // Turn display features off just after auto init to not display wrong moving-edge if the tracker fails
-          tracker.setDisplayFeatures(false);
-
-          run_auto_init = false;
-        }
+        run_auto_init = false;
         tracker.track(I);
       }
       catch (const vpException &e) {
@@ -464,13 +459,13 @@ int main(int argc, char **argv)
       }
 
       if (!tracking_failed) {
-        tracker.setDisplayFeatures(true);
         //! [Get pose]
         tracker.getPose(cMo);
         //! [Get pose]
         //! [Display]
         tracker.getCameraParameters(cam);
-        tracker.display(I, cMo, cam, vpColor::green, 2, false);
+        vpMbGenericTrackerDisplay::displayFeatures(I, tracker);
+        vpMbGenericTrackerDisplay::display(I, tracker, cMo, cam, vpColor::green, 2, false);
         //! [Display]
         vpDisplay::displayFrame(I, cMo, cam, 0.025, vpColor::none, 3);
 

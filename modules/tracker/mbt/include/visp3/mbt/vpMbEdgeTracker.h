@@ -116,6 +116,7 @@ BEGIN_VISP_NAMESPACE
  * #include <visp3/gui/vpDisplayX.h>
  * #include <visp3/io/vpImageIo.h>
  * #include <visp3/mbt/vpMbEdgeTracker.h>
+ * #include <visp3/mbt/vpMbTrackerDisplay.h>
  *
  * int main()
  * {
@@ -137,7 +138,7 @@ BEGIN_VISP_NAMESPACE
  *   tracker.loadModel("cube.cao");      // Load the 3d model in cao format. No 3rd party library is required
  *   // Initialise manually the pose by clicking on the image points associated to the 3d points contained in the
  *   // cube.init file.
- *   tracker.initClick(I, "cube.init");
+ *   vpMbTrackerDisplay::initClick(I, tracker, "cube.init");
  *
  *   while(true){
  *     // Acquire a new image
@@ -145,7 +146,7 @@ BEGIN_VISP_NAMESPACE
  *     tracker.track(I);     // Track the object on this image
  *     tracker.getPose(cMo); // Get the pose
  *
- *     tracker.display(I, cMo, cam, vpColor::darkRed, 1); // Display the model at the computed pose.
+ *     vpMbTrackerDisplay::display(I, tracker, cMo, cam, vpColor::darkRed, 1); // Display the model at the computed pose.
  *   vpDisplay::flush(I);
  *   }
  *
@@ -222,6 +223,7 @@ BEGIN_VISP_NAMESPACE
  * #include <visp3/gui/vpDisplayX.h>
  * #include <visp3/io/vpImageIo.h>
  * #include <visp3/mbt/vpMbEdgeTracker.h>
+ * #include <visp3/mbt/vpMbTrackerDisplay.h>
  *
  * #ifdef ENABLE_VISP_NAMESPACE
  * using namespace VISP_NAMESPACE_NAME;
@@ -252,7 +254,7 @@ BEGIN_VISP_NAMESPACE
  *     // acquire a new image
  *     // Get the pose using any method
  *     vpDisplay::display(I);
- *     tracker.display(I, cMo, cam, vpColor::darkRed, 1, true); // Display the model at the computed pose.
+ *     vpMbTrackerDisplay::display(I, tracker, cMo, cam, vpColor::darkRed, 1, true); // Display the model at the computed pose.
  *     vpDisplay::flush(I);
  *   }
  *
@@ -340,10 +342,14 @@ public:
   /** @name Inherited functionalities from vpMbEdgeTracker */
   //@{
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   virtual void display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                        const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) VP_OVERRIDE;
   virtual void display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                        const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) VP_OVERRIDE;
+#endif
+
+  virtual std::vector<std::vector<double> > getFeaturesForDisplay() VP_OVERRIDE;
 
   void getLline(std::list<vpMbtDistanceLine *> &linesList, unsigned int level = 0) const;
   void getLcircle(std::list<vpMbtDistanceCircle *> &circlesList, unsigned int level = 0) const;
@@ -514,8 +520,10 @@ protected:
   virtual void computeVVSWeights();
   using vpMbTracker::computeVVSWeights;
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   void displayFeaturesOnImage(const vpImage<unsigned char> &I);
   void displayFeaturesOnImage(const vpImage<vpRGBa> &I);
+#endif
   void downScale(const unsigned int _scale);
   virtual std::vector<std::vector<double> > getFeaturesForDisplayEdge();
   virtual void init(const vpImage<unsigned char> &I) VP_OVERRIDE;

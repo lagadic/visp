@@ -4,6 +4,7 @@
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/io/vpVideoReader.h>
 #include <visp3/mbt/vpMbEdgeTracker.h>
+#include <visp3/mbt/vpMbTrackerDisplay.h>
 #include <visp3/vision/vpKeyPoint.h>
 
 #ifdef ENABLE_VISP_NAMESPACE
@@ -129,7 +130,6 @@ int main(int argc, char **argv)
       tracker.loadModel(objectname + ".cao");
     else if (vpIoTools::checkFilename(objectname + ".wrl"))
       tracker.loadModel(objectname + ".wrl");
-    tracker.setDisplayFeatures(true);
     //! [MBT code]
 
     //! [Keypoint declaration]
@@ -179,7 +179,8 @@ int main(int argc, char **argv)
 
       //! [Display tracker pose]
       tracker.getPose(cMo);
-      tracker.display(I, cMo, cam, vpColor::red);
+      vpMbTrackerDisplay::displayFeatures(I, tracker);
+      vpMbTrackerDisplay::display(I, tracker, cMo, cam, vpColor::red);
       //! [Display tracker pose]
 
       //! [Learn cube call]
@@ -264,7 +265,8 @@ int main(int argc, char **argv)
         //! [Tracker set pose]
 
         //! [Display]
-        tracker.display(I, cMo, cam, vpColor::red, 2);
+        vpMbTrackerDisplay::displayFeatures(I, tracker);
+        vpMbTrackerDisplay::display(I, tracker, cMo, cam, vpColor::red, 2);
         vpDisplay::displayFrame(I, cMo, cam, 0.05, vpColor::none, 3);
         //! [Display]
 
@@ -305,7 +307,8 @@ int main(int argc, char **argv)
           cam.get_v0() + I.getHeight());
         tracker.setCameraParameters(cam2);
         tracker.setPose(IMatching, cMo);
-        tracker.display(IMatching, cMo, cam2, vpColor::red, 2);
+        vpMbTrackerDisplay::displayFeatures(IMatching, tracker);
+        vpMbTrackerDisplay::display(IMatching, tracker, cMo, cam2, vpColor::red, 2);
         vpDisplay::displayFrame(IMatching, cMo, cam2, 0.05, vpColor::none, 3);
         //! [Display model image matching]
       }
