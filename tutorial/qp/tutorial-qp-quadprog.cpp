@@ -572,7 +572,7 @@ int main(int argc, const char **argv)
       vpMatrix H_visual = JtastT_Jtask + alpha * I;
       vpColVector e = task.getError();
       H.insert(H_visual, 0, 0);
-      vpMatrix g_visual = task.lambda.getLastValue() * JtaskT * e;
+      vpColVector g_visual = task.lambda.getLastValue() * JtaskT * e;
       g.insert(0, g_visual);
       //! [Computing IBVS contribution]
 
@@ -631,25 +631,25 @@ int main(int argc, const char **argv)
           vpMeterPixelConversion::convertPoint(cam, cur_x, cur_y, cur_u, cur_v);
 
           // u_max constraint: J_u*q_dot - s_fov <= (u_max - cur_u) / dt
-          C.insert(Jtask.getRow(2U*i), row, 0);
+          C.insert(vpMatrix(Jtask.getRow(2U*i)), row, 0);
           C[row][s_fov_idx] = -1.;
           d[row] = (u_max - cur_u) / dt;
           row++;
 
           // u_min constraint: -J_u*q_dot - s_fov <= (cur_u - u_min) / dt
-          C.insert(-Jtask.getRow(2U*i), row, 0);
+          C.insert(-vpMatrix(Jtask.getRow(2U*i)), row, 0);
           C[row][s_fov_idx] = -1.;
           d[row] = (cur_u - u_min) / dt;
           row++;
 
           // v_max constraint: J_v*q_dot - s_fov <= (v_max - cur_v) / dt
-          C.insert(Jtask.getRow(2U*i + 1U), row, 0);
+          C.insert(vpMatrix(Jtask.getRow(2U*i + 1U)), row, 0);
           C[row][s_fov_idx] = -1.;
           d[row] = (v_max - cur_v) / dt;
           row++;
 
           // v_min constraint: -J_v*q_dot - s_fov <= (cur_v - v_min) / dt
-          C.insert(-Jtask.getRow(2U*i + 1U), row, 0);
+          C.insert(-vpMatrix(Jtask.getRow(2U*i + 1U)), row, 0);
           C[row][s_fov_idx] = -1.;
           d[row] = (cur_v - v_min) / dt;
           row++;
