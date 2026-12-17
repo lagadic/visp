@@ -37,14 +37,17 @@ set(CTEST_PROJECT_NAME "ViSP")
 set(CTEST_NIGHTLY_START_TIME "00:00:00 GMT")
 
 set(CTEST_DROP_METHOD "https")
-set(CTEST_DROP_SITE "cdash-ci.inria.fr")
+set(CTEST_DROP_SITE "cdash-ci-qualif.irisa.fr")
 set(CTEST_DROP_LOCATION "/submit.php?project=ViSP")
 set(CTEST_DROP_SITE_CDASH TRUE)
 
 #--------------------------------------------------------------------
 # Prepare valgrind suppression file
+# Only done when this file is included by include(CTest) during CMake configuration.
+# Recent ctest versions also read this file directly when running a dashboard
+# (ctest -D ...), where VISP_BINARY_DIR and vp_cat_file() are not defined.
 #--------------------------------------------------------------------
-if(UNIX)
+if(UNIX AND DEFINED VISP_BINARY_DIR AND COMMAND vp_cat_file)
   # Prepare a temporary file to concatenate to
   file(WRITE "${VISP_BINARY_DIR}/valgrind.supp.in" "")
 
