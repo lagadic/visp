@@ -43,8 +43,11 @@ set(CTEST_DROP_SITE_CDASH TRUE)
 
 #--------------------------------------------------------------------
 # Prepare valgrind suppression file
+# Only done when this file is included by include(CTest) during CMake configuration.
+# Recent ctest versions also read this file directly when running a dashboard
+# (ctest -D ...), where VISP_BINARY_DIR and vp_cat_file() are not defined.
 #--------------------------------------------------------------------
-if(UNIX)
+if(UNIX AND DEFINED VISP_BINARY_DIR AND COMMAND vp_cat_file)
   # Prepare a temporary file to concatenate to
   file(WRITE "${VISP_BINARY_DIR}/valgrind.supp.in" "")
 

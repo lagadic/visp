@@ -104,6 +104,7 @@ ViSP 3.7.1 (current version)
     . [#2087] secondaryTaskJointLimitAvoidance(): discontinuous avoidance velocity at q_l1 makes joints
               oscillate around q_l1
     . [#2105] vpMeNurbs: segfault in vpNurbs::globalCurveApprox() when using vpMe::NORMALIZED_THRESHOLD
+    . [#2115] ctest -D Experimental fails with CMake 4.x: cannot write /valgrind.supp.in
 
 ----------------------------------------------
 ViSP 3.7.0 (released December 19, 2025)
