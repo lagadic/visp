@@ -39,7 +39,6 @@
 #include <visp3/core/vpDisplay.h>
 #include <visp3/core/vpImageConvert.h>
 #include <visp3/core/vpIoTools.h>
-#include <visp3/core/vpMath.h>
 #include <visp3/core/vpPixelMeterConversion.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
 #include <visp3/mbt/vpMbTracker.h>
@@ -65,16 +64,27 @@ void vpMbTrackerDisplay::displayModel(const vpImage<Type> &I, vpMbTracker &track
       tracker.getModelForDisplay(I.getWidth(), I.getHeight(), cMo, cam, displayFullModel);
   size_t models_size = models.size();
   for (size_t i = 0; i < models_size; ++i) {
-    if (vpMath::equal(models[i][0], 0)) {
+    // The first element is the primitive type
+    int type = static_cast<int>(models[i][0]);
+    switch (type) {
+    case 0: {
+      // Line
       vpImagePoint ip1(models[i][1], models[i][2]);
       vpImagePoint ip2(models[i][3], models[i][4]);
       vpDisplay::displayLine(I, ip1, ip2, col, thickness);
-    } else if (vpMath::equal(models[i][0], 1)) {
+      break;
+    }
+    case 1: {
+      // Ellipse
       vpImagePoint center(models[i][1], models[i][2]);
       double n20 = models[i][3];
       double n11 = models[i][4];
       double n02 = models[i][5];
       vpDisplay::displayEllipse(I, center, n20, n11, n02, true, col, thickness);
+      break;
+    }
+    default:
+      break;
     }
   }
 
@@ -114,7 +124,10 @@ void vpMbTrackerDisplay::displayFeaturesImpl(const vpImage<Type> &I, vpMbTracker
   std::vector<std::vector<double> > features = tracker.getFeaturesForDisplay();
   size_t features_size = features.size();
   for (size_t i = 0; i < features_size; ++i) {
-    if (vpMath::equal(features[i][0], 0)) {
+    // The first element is the feature type
+    int type = static_cast<int>(features[i][0]);
+    switch (type) {
+    case 0: {
       // Moving-edge
       vpImagePoint ip(features[i][1], features[i][2]);
       int state = static_cast<int>(features[i][3]);
@@ -139,7 +152,9 @@ void vpMbTrackerDisplay::displayFeaturesImpl(const vpImage<Type> &I, vpMbTracker
         color = vpColor::yellow;
       }
       vpDisplay::displayCross(I, ip, me_cross_size, color, 1);
-    } else if (vpMath::equal(features[i][0], 1)) {
+      break;
+    }
+    case 1: {
       // KLT point with its id
       vpImagePoint ip1(features[i][1], features[i][2]);
       vpDisplay::displayCross(I, ip1, klt_cross_size, vpColor::red);
@@ -148,13 +163,19 @@ void vpMbTrackerDisplay::displayFeaturesImpl(const vpImage<Type> &I, vpMbTracker
       std::stringstream ss;
       ss << features[i][5];
       vpDisplay::displayText(I, ip2, ss.str(), vpColor::red);
-    } else if (vpMath::equal(features[i][0], 2) || vpMath::equal(features[i][0], 3)) {
+      break;
+    }
+    case 2:
+    case 3: {
       // Depth normal: 2 for the desired normal, 3 for the current one
       vpImagePoint im_centroid(features[i][1], features[i][2]);
       vpImagePoint im_extremity(features[i][3], features[i][4]);
-      bool desired = vpMath::equal(features[i][0], 2);
-      vpDisplay::displayArrow(I, im_centroid, im_extremity, desired ? vpColor::blue : vpColor::red, arrow_w, arrow_h,
-                              thickness);
+      const vpColor &color = (type == 2) ? vpColor::blue : vpColor::red;
+      vpDisplay::displayArrow(I, im_centroid, im_extremity, color, arrow_w, arrow_h, thickness);
+      break;
+    }
+    default:
+      break;
     }
   }
 }
