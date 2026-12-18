@@ -1407,7 +1407,7 @@ std::vector<std::vector<double> > vpMbEdgeTracker::getFeaturesForDisplayEdge()
 
 /*!
   Return the moving-edges used during the last tracking, as a list of features parameters.
-  Parameters are: <feature id (here 0 for ME)>, <pt.i()>, <pt.j()>, <state>.
+  Parameters are: \<feature id (here 0 for ME)\>, \<pt.i()\>, \<pt.j()\>, \<state\>.
 
   \sa vpMbTrackerDisplay::displayFeatures()
 */

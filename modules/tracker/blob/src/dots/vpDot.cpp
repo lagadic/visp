@@ -607,6 +607,7 @@ void vpDot::setMaxDotSize(double percentage)
   }
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
 
   Initialize the tracking with a mouse click and update the dot
@@ -630,7 +631,6 @@ void vpDot::setMaxDotSize(double percentage)
 
   \sa track(), getCog()
 */
-#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpDot::initTracking(const vpImage<unsigned char> &I) { initTracking(I, vpDotDisplay::getClickedPoint(I)); }
 #endif
 
@@ -783,6 +783,7 @@ void vpDot::track(const vpImage<unsigned char> &I, vpImagePoint &ip)
   ip = m_cog;
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Display in overlay the dot edges and center of gravity.
 
@@ -790,7 +791,6 @@ void vpDot::track(const vpImage<unsigned char> &I, vpImagePoint &ip)
   \param color : The color used for the display.
   \param thick : Thickness of the displayed cross located at the dot cog.
 */
-#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpDot::display(const vpImage<unsigned char> &I, vpColor color, unsigned int thick) const
 {
   vpDotDisplay::display(I, m_cog, m_ip_edges_list, color, thick);

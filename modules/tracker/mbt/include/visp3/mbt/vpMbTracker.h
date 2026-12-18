@@ -515,6 +515,7 @@ public:
   */
   virtual void setCovarianceComputation(const bool &flag) { computeCovariance = flag; }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /*!
     Enable to display the features. By features, we meant the moving edges
     (ME) and the klt points if used.
@@ -534,7 +535,6 @@ public:
     \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
     Use rather vpMbTrackerDisplay::displayFeatures() that is always available.
   */
-#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   virtual void setDisplayFeatures(bool displayF) { displayFeatures = displayF; }
 #endif
 
