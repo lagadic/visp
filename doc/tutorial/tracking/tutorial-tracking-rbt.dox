@@ -35,8 +35,8 @@ To successfully build the RBT module, you will need:
 
 - To compile using a minimum standard version of C++11 (defined in the `USE_CXX_STANDARD` CMake variable)
 - The Panda3D 3rd-party, which is used for 3D rendering. See \ref tutorial-panda3d-install for more information on how
- to install Panda3D on your system. Panda3D is also available through Conda if you are compiling in a virtual
- environment.
+ to install Panda3D on your system. If you build ViSP in a Conda environment, just run `conda install panda3d`
+ (see \ref tutorial-panda3d-install-conda).
 
 Additionally, Some optional dependencies are (strongly) recommended:
 - `nlohmann::json` (see \ref install_ubuntu_3rdparty_other for installation instructions) to load configuration files
@@ -1155,7 +1155,7 @@ In this case, you should either try to use the **p3headlessgl** backend or use a
 - To use **p3headlessgl**, you should first visit
  [this Panda3D documentation link](https://docs.panda3d.org/1.10/python/programming/configuration/configuring-panda3d).
  Then you should edit the **Config.prc** file to set "load-display" to "p3headlessgl". In Ubuntu, the Config.prc is
- located in `/etc/Config.prc`. In Conda, it will be in `$CONDA_PREFIX/etc/Config.prc`.
+ located in `/etc/Config.prc`. In Conda, it will be in `$CONDA_PREFIX/etc/panda3d/Config.prc`.
 - In Linux distributions, you can use `xvfb` to emulate a x11 server to render to.
 
 \warning Note that the RBT uses shaders that are compiled for OpenGL core 3.3.

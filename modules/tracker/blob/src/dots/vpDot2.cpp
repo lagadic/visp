@@ -210,6 +210,7 @@ vpDot2 &vpDot2::operator=(const vpDot2 &twinDot)
   return (*this);
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Display in overlay the dot edges and center of gravity.
 
@@ -217,13 +218,13 @@ vpDot2 &vpDot2::operator=(const vpDot2 &twinDot)
   \param color : The color used for the display.
   \param t : Thickness of the displayed cross located at the dot cog.
 */
-#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpDot2::display(const vpImage<unsigned char> &I, vpColor color, unsigned int t) const
 {
   vpDot2Display::display(I, m_cog, m_ip_edges_list, color, t);
 }
 #endif
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
 
   Initialize the tracking with a mouse click on the image and update the dot
@@ -255,7 +256,6 @@ void vpDot2::display(const vpImage<unsigned char> &I, vpColor color, unsigned in
   \sa track()
 
 */
-#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpDot2::initTracking(const vpImage<unsigned char> &I, unsigned int size)
 {
   initTracking(I, vpDot2Display::getClickedPoint(I), size);
