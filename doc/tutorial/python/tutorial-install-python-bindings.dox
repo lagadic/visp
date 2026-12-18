@@ -227,7 +227,7 @@ $ source ~/.zshrc
     <div data-tab="macos" class="tab-content" style="display:none;">
       <pre class="fragment">
 (visp-conda-ws) $ conda install python pybind11 cmake cxx-compiler make pkg-config xorg-libx11 xorg-libxfixes \
-                                  libxml2 libdc1394 librealsense libopencv eigen libjpeg-turbo libpng \
+                                  xorg-xorgproto libxml2 libdc1394 librealsense libopencv eigen libjpeg-turbo libpng \
                                   libopenblas llvm-openmp nlohmann_json
       </pre>
     </div>
@@ -1109,6 +1109,17 @@ $HOME/visp_ws/visp/modules/gui/src/display/vpDisplayX.cpp:100:5: error: use of u
     XFreePixmap(display, pixmap);
     ^
 \endcode
+
+or this one
+\code{.sh}
+In file included from $HOME/visp_ws/visp/modules/gui/src/display/vpDisplayX.cpp:60:
+$CONDA_PREFIX/include/X11/Xlib.h:48:10: fatal error: 'X11/Xosdefs.h' file not found
+   48 | #include <X11/Xosdefs.h>
+      |          ^~~~~~~~~~~~~~~
+\endcode
+
+Recent versions of the `xorg-libx11` conda package no longer pull in `xorg-xorgproto` as a dependency,
+while `X11/Xlib.h` still includes headers like `X11/Xosdefs.h` that only `xorg-xorgproto` provides.
 
 It occurs when you forgot to install `xorg-libx11`, `xorg-libxfixes` and `xorg-xorgproto` conda packages.
 To fix this build issue:

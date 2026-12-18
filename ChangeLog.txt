@@ -112,6 +112,8 @@ ViSP 3.7.1 (current version)
               oscillate around q_l1
     . [#2105] vpMeNurbs: segfault in vpNurbs::globalCurveApprox() when using vpMe::NORMALIZED_THRESHOLD
     . [#2115] ctest -D Experimental fails with CMake 4.x: cannot write /valgrind.supp.in
+    . [#2116] Python bindings conda tutorial: xorg-xorgproto missing from macOS install command, causing
+              'X11/Xosdefs.h' file not found
 
 ----------------------------------------------
 ViSP 3.7.0 (released December 19, 2025)
