@@ -164,7 +164,7 @@ $ source ~/.zshrc
       <pre class="fragment">
 (visp-conda-ws) $ conda install python pybind11 cmake cxx-compiler make pkg-config xorg-libx11 xorg-libxfixes \
                                 xorg-xorgproto libxml2 libdc1394 librealsense libgomp libopencv eigen \
-                                libjpeg-turbo libpng mkl-devel nlohmann_json
+                                libjpeg-turbo libpng mkl-devel nlohmann_json panda3d
       </pre>
       <dl class="section note"><dt>Note</dt><dd>Specific instructions to use a Panda Robot with Python bindings.<ul>
         <li>If you want to control a Franka Reasearch (FR1) robot from Franka Emika with python bindings (NB: we recall that <code>libfranka</code> 0.9.2 should be used), you may install these additional dependencies
@@ -215,7 +215,7 @@ $ source ~/.zshrc
       We recommend this minimal set of dependencies to get the main features of ViSP available:
       <pre class="fragment">
 (visp-conda-ws) $ conda install pybind11 python cmake cxx-compiler llvm-openmp openmp libopencv ^
-                        eigen libjpeg-turbo libpng mkl-devel nlohmann_json
+                        eigen libjpeg-turbo libpng mkl-devel nlohmann_json panda3d
       </pre>
       <dl class="section note">
         <dt>Note</dt>
@@ -228,11 +228,15 @@ $ source ~/.zshrc
       <pre class="fragment">
 (visp-conda-ws) $ conda install python pybind11 cmake cxx-compiler make pkg-config xorg-libx11 xorg-libxfixes \
                                   xorg-xorgproto libxml2 libdc1394 librealsense libopencv eigen libjpeg-turbo libpng \
-                                  libopenblas llvm-openmp nlohmann_json
+                                  libopenblas llvm-openmp nlohmann_json panda3d
       </pre>
     </div>
   </div>
   \endhtmlonly
+
+  \note The `panda3d` package is optional. It enables 3D rendering with Panda3D (see \ref tutorial-panda3d) and is
+  required by the Render-Based Tracker (see \ref tutorial-tracking-rbt). You can remove it from the previous command
+  if you don't need these features. More details are given in \ref tutorial-panda3d-install-conda.
 
 - Create a ViSP workspace to host source code and the build material
 
@@ -1063,19 +1067,17 @@ Once confirmed that the warnings were due to the disabled 3rd parties, if they e
 the conda environment.
 
 For example:
-- for Panda3d:
+- for Panda3D (see also \ref tutorial-panda3d-install-conda):
 \code{.sh}
-$ conda create --name visp-conda-ws python=3.12
-$ conda activate visp-conda-ws
 (visp-conda-ws) $ conda install panda3d
 \endcode
 - for Ogre
 \code{.sh}
 (visp-conda-ws) $ conda install ogre
 \endcode
-- before running CMake and helping CMake to find Panda3d headers
+- then run CMake again, without the `USE_OGRE` and `USE_PANDA3D` options. Panda3D and Ogre are then found in the
+  Conda environment thanks to `CMAKE_PREFIX_PATH`, so you don't need to set `Panda3D_DIR`:
 \code{.sh}
-(visp-conda-ws) $ export Panda3D_DIR=$CONDA_PREFIX/share/panda3d
 (visp-conda-ws) $ cmake ../visp \
                     -DCMAKE_PREFIX_PATH=$CONDA_PREFIX \
                     -DCMAKE_INSTALL_PREFIX=$CONDA_PREFIX \

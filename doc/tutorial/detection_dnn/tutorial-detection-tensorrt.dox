@@ -89,8 +89,10 @@ $ conda create -n cuda_cudnn_tensorrt -c nvidia/label/cuda-13.0 -c conda-forge \
     cxx-compiler cmake make pkg-config \
     ffmpeg zlib libaec nlohmann_json \
     xorg-libx11 xorg-xorgproto \
-    catch2
+    catch2 panda3d
 \endcode
+\note The `panda3d` package is optional. It enables Panda3D rendering in ViSP (see \ref tutorial-panda3d-install-conda)
+and can be removed from the previous command if you don't need it.
 \note `cuda-version=13.0` pins the CUDA Toolkit version. Without it, conda may install a more recent CUDA Toolkit
 from `conda-forge` channel (e.g. 13.4) than the one supported by the NVIDIA driver.
 

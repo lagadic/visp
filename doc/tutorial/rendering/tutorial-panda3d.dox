@@ -29,6 +29,106 @@ vpPanda3DBaseRenderer, which implements basic functions for a panda renderer.
 
 \section tutorial-panda3d-install 2. Panda3D installation
 
+There are two ways to get Panda3D:
+- install the `panda3d` package from `conda-forge` in a Conda environment, as described in
+  \ref tutorial-panda3d-install-conda. This is the easiest way and the same instructions work on Linux, macOS and
+  Windows;
+- or install Panda3D on your system, from an installer or from source, as described in
+  \ref tutorial-panda3d-install-system.
+
+\subsection tutorial-panda3d-install-conda 2.1. Install Panda3D with Conda (Linux, macOS, Windows)
+
+The `conda-forge` channel provides a prebuilt `panda3d` package that contains the C++ headers and libraries ViSP needs.
+It depends on the `assimp` package, so you can load `.obj` files and other common mesh formats without more work.
+
+\note With Conda, ViSP must be built in the same Conda environment as Panda3D, using the compiler and the other
+third-parties from that environment. If you don't have such an environment yet, follow the instructions in
+\ref py_bindings_build_conda to install Miniforge, create the `visp-conda-ws` environment and install ViSP
+dependencies. You can skip the steps specific to the Python bindings if you don't need them.
+
+\htmlonly
+<div class="tab-container">
+  <div class="tab-buttons">
+    <button class="tab-btn active" onclick="openTab(event, 'conda-unix')">Linux / macOS</button>
+    <button class="tab-btn" onclick="openTab(event, 'conda-windows')">Windows</button>
+  </div>
+
+  <div data-tab="conda-unix" class="tab-content" style="display:block;">
+    <ul>
+      <li>
+        Activate your Conda environment and install Panda3D:
+        <pre class="fragment">
+$ conda activate visp-conda-ws
+(visp-conda-ws) $ conda install panda3d
+        </pre>
+      </li>
+      <li>
+        Configure ViSP so that CMake looks for third-parties only in the Conda environment, then build ViSP.
+        Panda3D is found in <code>$CONDA_PREFIX/lib</code> and <code>$CONDA_PREFIX/include/panda3d</code>.
+        You don't need to set <code>Panda3D_DIR</code>.
+        <pre class="fragment">
+(visp-conda-ws) $ cd $VISP_WS/visp-build
+(visp-conda-ws) $ cmake ../visp \
+                    -DCMAKE_PREFIX_PATH=$CONDA_PREFIX \
+                    -DCMAKE_INSTALL_PREFIX=$CONDA_PREFIX \
+                    -DCMAKE_FIND_ROOT_PATH=$CONDA_PREFIX \
+                    -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY \
+                    -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
+                    -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY
+(visp-conda-ws) $ make -j8
+        </pre>
+      </li>
+    </ul>
+  </div>
+
+  <div data-tab="conda-windows" class="tab-content" style="display:none;">
+    <ul>
+      <li>
+        Open a Miniforge Prompt, activate your Conda environment and install Panda3D:
+        <pre class="fragment">
+C:\> conda activate visp-conda-ws
+(visp-conda-ws) C:\> conda install panda3d
+        </pre>
+      </li>
+      <li>
+        Configure and build ViSP. On Windows, Conda installs Panda3D in <code>%CONDA_PREFIX%\Library</code>:
+        <pre class="fragment">
+(visp-conda-ws) C:\> cd C:\visp-ws\visp-build
+(visp-conda-ws) C:\visp-ws\visp-build> cmake -G "Visual Studio 17 2022" -A "x64" ../visp ^
+                                         -DCMAKE_PREFIX_PATH=%CONDA_PREFIX% ^
+                                         -DCMAKE_INSTALL_PREFIX=%CONDA_PREFIX%\Library ^
+                                         -DVISP_LIB_INSTALL_PATH="lib" ^
+                                         -DVISP_BIN_INSTALL_PATH="bin" ^
+                                         -DVISP_CONFIG_INSTALL_PATH="cmake" ^
+                                         -DPanda3D_DIR=%CONDA_PREFIX%\Library
+(visp-conda-ws) C:\visp-ws\visp-build> cmake --build . --config Release --target install --parallel 8
+        </pre>
+        If you are using PowerShell, replace <code>%CONDA_PREFIX%</code> with <code>"$env:CONDA_PREFIX"</code>.
+      </li>
+    </ul>
+  </div>
+</div>
+\endhtmlonly
+
+To check that Panda3D is detected, look at the `ViSP-third-party.txt` file in the build folder. It should contain
+lines similar to:
+\code{.sh}
+    Panda3D:                     yes (ver 1.10.16)
+    ...
+    Panda3D dir:                 $HOME/miniforge3/envs/visp-conda-ws
+\endcode
+
+\note
+- Don't mix a Panda3D installed on your system (in `/usr/local`, `/Library/Developer/Panda3D`...) with a Conda
+  environment. You may get CMake warnings like the ones described in \ref py_bindings_known_warnings_safe-rpath, or
+  crashes at runtime. If you have a system install, either uninstall it or keep the `CMAKE_FIND_ROOT_PATH*` options
+  above so that CMake only searches the Conda environment.
+- On Linux and macOS, the Panda3D configuration file installed by Conda is `$CONDA_PREFIX/etc/panda3d/Config.prc`.
+- If you use Pixi (see \ref tutorial-install-pixi), Panda3D is already installed from `conda-forge` by the `rbt`
+  feature, enabled in the `all` environment.
+
+\subsection tutorial-panda3d-install-system 2.2. Install Panda3D on your system
+
 \htmlonly
 <div class="tab-container">
   <div class="tab-buttons">
