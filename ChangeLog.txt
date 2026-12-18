@@ -114,6 +114,8 @@ ViSP 3.7.1 (current version)
     . [#2115] ctest -D Experimental fails with CMake 4.x: cannot write /valgrind.supp.in
     . [#2116] Python bindings conda tutorial: xorg-xorgproto missing from macOS install command, causing
               'X11/Xosdefs.h' file not found
+    . [#2119] macOS + Conda: Panda3D renderer aborts with "Invalid TypeHandle index" (duplicate libraries in
+              conda-forge panda3d package)
 
 ----------------------------------------------
 ViSP 3.7.0 (released December 19, 2025)
