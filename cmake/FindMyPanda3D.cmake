@@ -89,6 +89,40 @@ find_package_handle_standard_args(MyPanda3D DEFAULT_MSG ALL_LIBS_FOUND Panda3D_I
 if(MyPanda3D_FOUND)
   set(Panda3D_FOUND TRUE)
   vp_parse_header2(Panda3D "${Panda3D_INCLUDE_DIRS}/pandaVersion.h" PANDA_VERSION_STR)
+
+  # On macOS, the conda-forge panda3d package installs each library twice, as two regular files:
+  # lib<name>.dylib (used by ViSP) and lib<name>.<major>.<minor>.dylib (used by the other Panda3D libraries).
+  # Both copies are then loaded at runtime, which leads to "Invalid TypeHandle index" and an abort as soon as
+  # the renderer is initialized. Detect this layout and explain how to fix it.
+  if(APPLE AND Panda3D_VERSION_MAJOR AND (NOT Panda3D_VERSION_MINOR STREQUAL ""))
+    set(Panda3D_SOVERSION "${Panda3D_VERSION_MAJOR}.${Panda3D_VERSION_MINOR}")
+    set(Panda3D_DUPLICATED_LIBS "")
+    foreach(lib_name ${PANDA3D_LIBS})
+      set(lib_path "${Panda3D_${lib_name}_LIBRARY}")
+      get_filename_component(lib_dir "${lib_path}" DIRECTORY)
+      set(lib_versioned "${lib_dir}/lib${lib_name}.${Panda3D_SOVERSION}.dylib")
+      if(lib_path MATCHES "/lib${lib_name}\\.dylib$" AND NOT IS_SYMLINK "${lib_path}"
+         AND EXISTS "${lib_versioned}" AND NOT IS_SYMLINK "${lib_versioned}")
+        list(APPEND Panda3D_DUPLICATED_LIBS "${lib_path}")
+      endif()
+    endforeach()
+    if(Panda3D_DUPLICATED_LIBS)
+      list(GET Panda3D_DUPLICATED_LIBS 0 lib_path)
+      get_filename_component(lib_dir "${lib_path}" DIRECTORY)
+      string(REPLACE ";" "\n  " dup_list "${Panda3D_DUPLICATED_LIBS}")
+      message(WARNING
+        "The following Panda3D libraries are regular files instead of symbolic links to their "
+        "lib<name>.${Panda3D_SOVERSION}.dylib counterpart:\n  ${dup_list}\n"
+        "With this layout (for example with the conda-forge panda3d package), two copies of each Panda3D library are loaded at "
+        "runtime and any binary using Panda3D aborts with \"Invalid TypeHandle index\". "
+        "To fix it, replace each unversioned library with a symbolic link (ViSP does not need to be rebuilt):\n"
+        "  cd ${lib_dir}\n"
+        "  for v in lib*.${Panda3D_SOVERSION}.dylib; do u=\${v%.${Panda3D_SOVERSION}.dylib}.dylib; "
+        "[ -f \"$u\" ] && [ ! -L \"$u\" ] && ln -sf \"$v\" \"$u\"; done\n"
+        "See \"Invalid TypeHandle index with Panda3D installed by Conda on macOS\" in the Panda3D tutorial.")
+    endif()
+    unset(Panda3D_SOVERSION)
+  endif()
 endif()
 
 mark_as_advanced(Panda3D_INCLUDE_DIRS)

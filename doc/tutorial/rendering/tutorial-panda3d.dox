@@ -124,6 +124,8 @@ lines similar to:
   crashes at runtime. If you have a system install, either uninstall it or keep the `CMAKE_FIND_ROOT_PATH*` options
   above so that CMake only searches the Conda environment.
 - On Linux and macOS, the Panda3D configuration file installed by Conda is `$CONDA_PREFIX/etc/panda3d/Config.prc`.
+- On macOS, if a binary using Panda3D aborts with `Invalid TypeHandle index`, see
+  \ref tutorial-panda3d-issue-conda-macos-typehandle.
 - If you use Pixi (see \ref tutorial-install-pixi), Panda3D is already installed from `conda-forge` by the `rbt`
   feature, enabled in the `all` environment.
 
@@ -715,5 +717,55 @@ This happens when ViSP libraries are linked with the XQuartz OpenGL library inst
 `OpenGL.framework`.
 
 See \ref rbt_segfault_xquartz section in \ref tutorial-tracking-rbt to check if you are concerned and how to fix it.
+
+\subsection tutorial-panda3d-issue-conda-macos-typehandle 7.6. Invalid TypeHandle index with Panda3D installed by Conda on macOS
+
+On macOS, when Panda3D is installed with Conda as described in \ref tutorial-panda3d-install-conda, any binary
+using Panda3D rendering may abort as soon as the renderer is initialized:
+\code{.sh}
+(visp-conda-ws) $ ./tutorial/ar/tutorial-panda3d-renderer
+Attempt to register type TypedWritable more than once!
+Attempt to register type PandaNode more than once!
+...
+Initializing Panda3D rendering framework
+Known pipe types:
+  CocoaGraphicsPipe
+(all display modules loaded.)
+Invalid TypeHandle index 144!  Is memory corrupt?
+Assertion failed: (rnode != nullptr), function dec_memory_usage, file dtool/src/dtoolbase/typeHandle.cxx, line 74.
+zsh: abort      ./tutorial/ar/tutorial-panda3d-renderer
+\endcode
+
+The issue comes from the `panda3d` package of `conda-forge`, not from ViSP. In `$CONDA_PREFIX/lib`, each Panda3D
+library is installed twice, as two separate files instead of a file and a symbolic link:
+- `libpanda.dylib`, `libp3dtool.dylib`... are used by ViSP, and by any project linked with Panda3D;
+- `libpanda.1.10.dylib`, `libp3dtool.1.10.dylib`... are used by the other Panda3D libraries and plugins
+  (`libp3framework`, `libpandagl`, `libpandaegg`...).
+
+Both copies are loaded at runtime. Each copy has its own type registry, which leads to the "Attempt to register type
+... more than once!" messages, and then to the crash.
+
+The fix is to replace each unversioned library with a symbolic link to the versioned one. You don't need to rebuild
+ViSP:
+\code{.sh}
+(visp-conda-ws) $ cd $CONDA_PREFIX/lib
+(visp-conda-ws) $ for v in lib*.1.10.dylib; do
+                    u=${v%.1.10.dylib}.dylib
+                    [ -f "$u" ] && [ ! -L "$u" ] && ln -sf "$v" "$u"
+                  done
+\endcode
+
+You can check the result with:
+\code{.sh}
+(visp-conda-ws) $ ls -l $CONDA_PREFIX/lib/libpanda.dylib
+lrwxr-xr-x  1 user  staff  19 Dec 18 14:09 libpanda.dylib -> libpanda.1.10.dylib
+\endcode
+
+\note
+- This fix is lost each time the `panda3d` package is updated or reinstalled. Apply it again after
+  `conda update panda3d` or `conda install panda3d`.
+- To undo the fix, run `conda install --force-reinstall panda3d`.
+- Run your binaries from a shell where the Conda environment is activated. Otherwise Panda3D may not find its
+  `Config.prc` file, and you get `Your Config.prc file must name at least one valid panda display` error.
 
 */
