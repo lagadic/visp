@@ -363,6 +363,12 @@ bool vpMbEdgeKltTracker::postTracking(const vpImage<unsigned char> &I, vpColVect
 {
   postTrackingMbt(w_mbt, lvl);
 
+  if (lvl == 0) {
+    // Features are always updated to be available with getFeaturesForDisplay()
+    m_featuresToBeDisplayedEdge = getFeaturesForDisplayEdge();
+  }
+
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   if (displayFeatures) {
     if (lvl == 0) {
       for (std::list<vpMbtDistanceLine *>::const_iterator it = lines[lvl].begin(); it != lines[lvl].end(); ++it) {
@@ -388,6 +394,7 @@ bool vpMbEdgeKltTracker::postTracking(const vpImage<unsigned char> &I, vpColVect
       }
     }
   }
+#endif
 
   bool reInit = vpMbKltTracker::postTracking(I, w_klt);
 
@@ -419,6 +426,12 @@ bool vpMbEdgeKltTracker::postTracking(const vpImage<vpRGBa> &I_color, vpColVecto
 {
   postTrackingMbt(w_mbt, lvl);
 
+  if (lvl == 0) {
+    // Features are always updated to be available with getFeaturesForDisplay()
+    m_featuresToBeDisplayedEdge = getFeaturesForDisplayEdge();
+  }
+
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   if (displayFeatures) {
     if (lvl == 0) {
       for (std::list<vpMbtDistanceLine *>::const_iterator it = lines[lvl].begin(); it != lines[lvl].end(); ++it) {
@@ -444,6 +457,9 @@ bool vpMbEdgeKltTracker::postTracking(const vpImage<vpRGBa> &I_color, vpColVecto
       }
     }
   }
+#else
+  (void)I_color;
+#endif
 
   bool reInit = vpMbKltTracker::postTracking(m_I, w_klt);
 
@@ -938,9 +954,8 @@ void vpMbEdgeKltTracker::track(const vpImage<unsigned char> &I)
     //    cleanPyramid(Ipyramid);
   }
 
-  if (displayFeatures) {
-    m_featuresToBeDisplayedKlt = getFeaturesForDisplayKlt();
-  }
+  // Features are always updated to be available with getFeaturesForDisplay()
+  m_featuresToBeDisplayedKlt = getFeaturesForDisplayKlt();
 }
 
 /*!
@@ -996,9 +1011,21 @@ void vpMbEdgeKltTracker::track(const vpImage<vpRGBa> &I_color)
     //    cleanPyramid(Ipyramid);
   }
 
-  if (displayFeatures) {
-    m_featuresToBeDisplayedKlt = getFeaturesForDisplayKlt();
-  }
+  // Features are always updated to be available with getFeaturesForDisplay()
+  m_featuresToBeDisplayedKlt = getFeaturesForDisplayKlt();
+}
+
+/*!
+  Return the moving-edges and the KLT points used during the last tracking, as a list of features parameters.
+
+  \sa vpMbEdgeTracker::getFeaturesForDisplay(), vpMbKltTracker::getFeaturesForDisplay(),
+  vpMbTrackerDisplay::displayFeatures()
+*/
+std::vector<std::vector<double> > vpMbEdgeKltTracker::getFeaturesForDisplay()
+{
+  std::vector<std::vector<double> > features = m_featuresToBeDisplayedEdge;
+  features.insert(features.end(), m_featuresToBeDisplayedKlt.begin(), m_featuresToBeDisplayedKlt.end());
+  return features;
 }
 
 unsigned int vpMbEdgeKltTracker::trackFirstLoop(const vpImage<unsigned char> &I, vpColVector &factor, unsigned int lvl)
@@ -1241,6 +1268,7 @@ void vpMbEdgeKltTracker::initCylinder(const vpPoint &p1, const vpPoint &p2, doub
   vpMbKltTracker::initCylinder(p1, p2, radius, idFace, name);
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Display the 3D model at a given position using the given camera parameters
 
@@ -1348,6 +1376,7 @@ void vpMbEdgeKltTracker::display(const vpImage<vpRGBa> &I, const vpHomogeneousMa
     faces.displayOgre(cMo);
 #endif
 }
+#endif
 
 std::vector<std::vector<double> > vpMbEdgeKltTracker::getModelForDisplay(unsigned int width, unsigned int height,
   const vpHomogeneousMatrix &cMo,

@@ -93,6 +93,7 @@ BEGIN_VISP_NAMESPACE
  * #include <visp3/gui/vpDisplayX.h>
  * #include <visp3/io/vpImageIo.h>
  * #include <visp3/mbt/vpMbEdgeKltTracker.h>
+ * #include <visp3/mbt/vpMbTrackerDisplay.h>
  *
  * #ifdef ENABLE_VISP_NAMESPACE
  * using namespace VISP_NAMESPACE_NAME;
@@ -121,7 +122,7 @@ BEGIN_VISP_NAMESPACE
  *   tracker.getCameraParameters(cam);
  *   // Initialise manually the pose by clicking on the image points associated to the 3d points contained in the
  *   // cube.init file.
- *   tracker.initClick(I, "cube.init");
+ *   vpMbTrackerDisplay::initClick(I, tracker, "cube.init");
  *
  *   while(true){
  *     // Acquire a new image
@@ -129,7 +130,7 @@ BEGIN_VISP_NAMESPACE
  *     tracker.track(I);     // Track the object on this image
  *     tracker.getPose(cMo); // Get the pose
  *
- *     tracker.display(I, cMo, cam, vpColor::darkRed, 1); // Display the model at the computed pose.
+ *     vpMbTrackerDisplay::display(I, tracker, cMo, cam, vpColor::darkRed, 1); // Display the model at the computed pose.
  *     vpDisplay::flush(I);
  *   }
  *
@@ -185,6 +186,7 @@ BEGIN_VISP_NAMESPACE
  * #include <visp3/gui/vpDisplayX.h>
  * #include <visp3/io/vpImageIo.h>
  * #include <visp3/mbt/vpMbEdgeKltTracker.h>
+ * #include <visp3/mbt/vpMbTrackerDisplay.h>
  *
  * int main()
  * {
@@ -211,7 +213,7 @@ BEGIN_VISP_NAMESPACE
  *     // acquire a new image
  *     // Get the pose using any method
  *     vpDisplay::display(I);
- *     tracker.display(I, cMo, cam, vpColor::darkRed, 1, true); // Display the model at the computed pose.
+ *     vpMbTrackerDisplay::display(I, tracker, cMo, cam, vpColor::darkRed, 1, true); // Display the model at the computed pose.
  *     vpDisplay::flush(I);
  *   }
  *
@@ -248,12 +250,16 @@ public:
   vpMbEdgeKltTracker();
   virtual ~vpMbEdgeKltTracker();
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   virtual void display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                        const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) VP_OVERRIDE;
   virtual void display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                        const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) VP_OVERRIDE;
+#endif
 
   virtual inline vpColVector getError() const VP_OVERRIDE { return m_error_hybrid; }
+
+  virtual std::vector<std::vector<double> > getFeaturesForDisplay() VP_OVERRIDE;
 
   virtual std::vector<std::vector<double> > getModelForDisplay(unsigned int width, unsigned int height,
                                                                const vpHomogeneousMatrix &cMo,

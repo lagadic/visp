@@ -348,6 +348,19 @@ class ArgInfo():
         return self.ctype == other.ctype
 
 
+# Functions that are only built when VISP_BUILD_EMBEDDED_DISPLAY is defined
+EMBEDDED_DISPLAY_CLASSES = ('vpMb', 'vpDetectorAprilTag', 'vpMe', 'vpDot', 'vpNurbs')
+EMBEDDED_DISPLAY_FUNCS = ('display', 'displayFeaturesOnImage', 'displayFrames', 'displayTags', 'initClick',
+                          'setDisplayFeatures', 'setDisplayTag', 'setDisplay', 'setGraphics', 'setGraphicsThickness',
+                          'setProjectionErrorDisplay', 'setProjectionErrorDisplayArrowLength',
+                          'setProjectionErrorDisplayArrowThickness')
+
+
+def isEmbeddedDisplayFunc(fi):
+    classname = fi.classname[:1].lower() + fi.classname[1:] if fi.classname else ''
+    return classname.startswith(EMBEDDED_DISPLAY_CLASSES) and fi.name in EMBEDDED_DISPLAY_FUNCS
+
+
 class FuncInfo(GeneralInfo):
     def __init__(self, decl, namespaces=[]):  # [ funcname, return_ctype, [modifiers], [args] ]
         GeneralInfo.__init__(self, "func", decl, namespaces)
@@ -713,6 +726,10 @@ class JavaWrapperGenerator(object):
             if re.search("json", fi.name, re.IGNORECASE) or fi.name in ['saveConfigFile']:
                 c_prologue.append('#if defined(VISP_HAVE_NLOHMANN_JSON)')
 
+            # Functions only available when the display embedded in the trackers and detectors is built
+            if isEmbeddedDisplayFunc(fi):
+                c_prologue.append('#if defined(VISP_BUILD_EMBEDDED_DISPLAY)')
+
 
             if type_dict[fi.ctype]["jni_type"] == "jdoubleArray" and type_dict[fi.ctype]["suffix"] != "[D":
                 fields = type_dict[fi.ctype]["jn_args"]
@@ -1009,6 +1026,9 @@ class JavaWrapperGenerator(object):
                 ret += '\n    #endif'
 
             if re.search("json", fi.name, re.IGNORECASE) or fi.name in ['saveConfigFile']:
+                ret += '\n    #endif'
+
+            if isEmbeddedDisplayFunc(fi):
                 ret += '\n    #endif'
 
             rtype = type_dict[fi.ctype].get("jni_type", "jdoubleArray")

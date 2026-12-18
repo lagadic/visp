@@ -59,6 +59,7 @@
 #include <visp3/io/vpImageIo.h>
 #include <visp3/io/vpParseArgv.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 
 #define GETOPTARGS "i:dsclt:e:DmCh"
 
@@ -357,7 +358,6 @@ bool run(const std::string &input_directory, bool opt_click_allowed, bool opt_di
   tracker.loadModel(input_directory + "/Models/cube.cao", false, T);
   vpCameraParameters cam_color, cam_depth;
   tracker.getCameraParameters(cam_color, cam_depth);
-  tracker.setDisplayFeatures(true);
   tracker.setScanLineVisibilityTest(useScanline);
 
   std::map<int, std::pair<double, double> > map_thresh;
@@ -483,7 +483,8 @@ bool run(const std::string &input_directory, bool opt_click_allowed, bool opt_di
     time_vec.push_back(t);
 
     if (opt_display) {
-      tracker.display(I, I_depth, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 3);
+      vpMbGenericTrackerDisplay::displayFeatures(I, I_depth, tracker);
+      vpMbGenericTrackerDisplay::display(I, I_depth, tracker, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 3);
       vpDisplay::displayFrame(I, cMo, cam_depth, 0.05, vpColor::none, 3);
       vpDisplay::displayFrame(I_depth, depth_M_color * cMo, cam_depth, 0.05, vpColor::none, 3);
 

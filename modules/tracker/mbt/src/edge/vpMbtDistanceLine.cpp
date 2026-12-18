@@ -631,6 +631,7 @@ void vpMbtDistanceLine::reinitMovingEdge(const vpImage<unsigned char> &I, const 
   Reinit = false;
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Display the line. The 3D line is projected into the image.
 
@@ -712,6 +713,7 @@ void vpMbtDistanceLine::displayMovingEdges(const vpImage<vpRGBa> &I)
     }
   }
 }
+#endif
 
 /*!
   Return a list of features parameters for display.

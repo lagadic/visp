@@ -199,6 +199,9 @@ BEGIN_VISP_NAMESPACE
 */
 class VISP_EXPORT vpMbGenericTracker : public vpMbTracker
 {
+  friend class vpMbTrackerDisplay;
+  friend class vpMbGenericTrackerDisplay;
+
 public:
   enum vpTrackerType
   {
@@ -222,6 +225,7 @@ public:
   virtual double computeCurrentProjectionError(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &_cMo,
     const vpCameraParameters &_cam);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   virtual void display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
     const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) VP_OVERRIDE;
   virtual void display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
@@ -243,6 +247,7 @@ public:
     const std::map<std::string, vpHomogeneousMatrix> &mapOfCameraPoses,
     const std::map<std::string, vpCameraParameters> &mapOfCameraParameters, const vpColor &col,
     unsigned int thickness = 1, bool displayFullModel = false);
+#endif
 
   virtual std::vector<std::string> getCameraNames() const;
 
@@ -268,7 +273,7 @@ public:
   virtual std::list<vpMbtDistanceKltPoints *> &getFeaturesKlt();
 #endif
 
-  virtual std::vector<std::vector<double> > getFeaturesForDisplay();
+  virtual std::vector<std::vector<double> > getFeaturesForDisplay() VP_OVERRIDE;
   virtual void getFeaturesForDisplay(std::map<std::string, std::vector<std::vector<double> > > &mapOfFeatures);
 
   virtual double getGoodMovingEdgesRatioThreshold() const;
@@ -366,7 +371,7 @@ public:
 
   virtual void init(const vpImage<unsigned char> &I) VP_OVERRIDE;
 
-#ifdef VISP_HAVE_MODULE_GUI
+#if defined(VISP_HAVE_MODULE_GUI) && defined(VISP_BUILD_EMBEDDED_DISPLAY)
   using vpMbTracker::initClick;
   virtual void initClick(const vpImage<unsigned char> &I1, const vpImage<unsigned char> &I2,
     const std::string &initFile1, const std::string &initFile2, bool displayHelp = false,
@@ -501,7 +506,9 @@ public:
   virtual void setDepthNormalPclPlaneEstimationRansacThreshold(double threshold);
   virtual void setDepthNormalSamplingStep(unsigned int stepX, unsigned int stepY);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   virtual void setDisplayFeatures(bool displayF) VP_OVERRIDE;
+#endif
 
   virtual void setFarClippingDistance(const double &dist) VP_OVERRIDE;
   virtual void setFarClippingDistance(const double &dist1, const double &dist2);
@@ -563,9 +570,11 @@ public:
 
   virtual void setProjectionErrorComputation(const bool &flag) VP_OVERRIDE;
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   virtual void setProjectionErrorDisplay(bool display) VP_OVERRIDE;
   virtual void setProjectionErrorDisplayArrowLength(unsigned int length) VP_OVERRIDE;
   virtual void setProjectionErrorDisplayArrowThickness(unsigned int thickness) VP_OVERRIDE;
+#endif
 
   virtual void setReferenceCameraName(const std::string &referenceCameraName);
 
@@ -693,12 +702,14 @@ private:
 
     virtual inline int getTrackerType() const { return m_trackerType; }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     virtual void display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
       const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) VP_OVERRIDE;
     virtual void display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
       const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false) VP_OVERRIDE;
+#endif
 
-    virtual std::vector<std::vector<double> > getFeaturesForDisplay();
+    virtual std::vector<std::vector<double> > getFeaturesForDisplay() VP_OVERRIDE;
 
     virtual std::vector<std::vector<double> > getModelForDisplay(unsigned int width, unsigned int height,
       const vpHomogeneousMatrix &cMo,
@@ -1013,8 +1024,13 @@ inline void from_json(const nlohmann::json &j, vpMbGenericTracker::TrackerWrappe
   }
   if (j.contains("display")) {
     const nlohmann::json displayJson = j["display"];
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
     t.setDisplayFeatures(displayJson.value("features", t.displayFeatures));
     t.setProjectionErrorDisplay(displayJson.value("projectionError", t.m_projectionErrorDisplay));
+#else
+    t.displayFeatures = displayJson.value("features", t.displayFeatures);
+    t.m_projectionErrorDisplay = displayJson.value("projectionError", t.m_projectionErrorDisplay);
+#endif
   }
   if (j.contains("visibilityTest")) {
     const nlohmann::json visJson = j["visibilityTest"];

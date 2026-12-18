@@ -6,6 +6,7 @@
 #include <visp3/io/vpImageIo.h>
 //! [Include]
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 //! [Include]
 #include <visp3/io/vpVideoReader.h>
 
@@ -118,10 +119,6 @@ int main(int argc, char **argv)
     //! [Load cao]
     tracker.loadModel(objectname_left + ".cao", objectname_right + ".cao");
     //! [Load cao]
-    //! [Set display features]
-    tracker.setDisplayFeatures(true);
-    //! [Set display features]
-
     //! [Set camera transformation matrix]
     vpHomogeneousMatrix cRightMcLeft;
     std::ifstream file_cRightMcLeft("cRightMcLeft.txt");
@@ -135,7 +132,7 @@ int main(int argc, char **argv)
     //! [Set camera transformation matrix]
 
     //! [Init]
-    tracker.initClick(I_left, I_right, objectname_left + ".init", objectname_right + ".init", true);
+    vpMbGenericTrackerDisplay::initClick(I_left, I_right, tracker, objectname_left + ".init", objectname_right + ".init", true);
     //! [Init]
 
     while (!g_left.end() && !g_right.end()) {
@@ -157,7 +154,8 @@ int main(int argc, char **argv)
       //! [Display]
       vpCameraParameters cam_left, cam_right;
       tracker.getCameraParameters(cam_left, cam_right);
-      tracker.display(I_left, I_right, cLeftMo, cRightMo, cam_left, cam_right, vpColor::red, 2);
+      vpMbGenericTrackerDisplay::displayFeatures(I_left, I_right, tracker);
+      vpMbGenericTrackerDisplay::display(I_left, I_right, tracker, cLeftMo, cRightMo, cam_left, cam_right, vpColor::red, 2);
       //! [Display]
 
       vpDisplay::displayFrame(I_left, cLeftMo, cam_left, 0.025, vpColor::none, 3);

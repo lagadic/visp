@@ -138,6 +138,7 @@ public:
   void computeVisibility();
   void computeVisibilityDisplay();
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   void display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false);
   void display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
@@ -147,6 +148,7 @@ public:
                       double scale = 0.05, unsigned int thickness = 1);
   void displayFeature(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                       double scale = 0.05, unsigned int thickness = 1);
+#endif
 
   std::vector<std::vector<double> > getModelForDisplay(unsigned int width, unsigned int height,
                                                        const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,

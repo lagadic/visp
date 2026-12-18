@@ -188,10 +188,6 @@ To load the 3D object model, we use:
 
 \snippet tutorial-mb-generic-tracker-stereo.cpp Load cao
 
-We can also use the following setting that enables the display of the features used during the tracking:
-
-\snippet tutorial-mb-generic-tracker-stereo.cpp Set display features
-
 We have to set the transformation matrices between the cameras and the reference camera to be able to compute the
 control law in a reference camera frame. In the code we consider the left camera with the name "Camera1" as the
 reference camera. For the right camera with the name "Camera2" we have to set the transformation
@@ -216,7 +212,7 @@ The poses for each camera are retrieved with:
 
 \snippet tutorial-mb-generic-tracker-stereo.cpp Get pose
 
-To display the model with the estimated pose, we use:
+To display the features used during the tracking and the model with the estimated pose, we use:
 
 \snippet tutorial-mb-generic-tracker-stereo.cpp Display
 

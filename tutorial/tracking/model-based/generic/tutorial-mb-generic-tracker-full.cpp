@@ -5,6 +5,7 @@
 #include <visp3/gui/vpPlot.h>
 //! [Include]
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 //! [Include]
 #include <visp3/io/vpVideoReader.h>
 #include <visp3/io/vpVideoWriter.h>
@@ -382,10 +383,6 @@ int main(int argc, char **argv)
     else if (vpIoTools::checkFilename(objectname + ".wrl"))
       tracker.loadModel(objectname + ".wrl");
     //! [Load wrl]
-    //! [Set display]
-    tracker.setDisplayFeatures(true);
-    //! [Set display]
-
     tracker.setGoodMovingEdgesRatioThreshold(0.2);
 
     if (opt_dof_to_estimate != 1.) {
@@ -416,7 +413,7 @@ int main(int argc, char **argv)
 #endif
 
     //! [Init]
-    tracker.initClick(I, objectname + ".init", true);
+    vpMbGenericTrackerDisplay::initClick(I, tracker, objectname + ".init", true);
     //! [Init]
 
 #if defined(VISP_HAVE_NLOHMANN_JSON)
@@ -447,7 +444,8 @@ int main(int argc, char **argv)
       tracker.getPose(cMo);
       //! [Get pose]
       //! [Display]
-      tracker.display(I, cMo, cam, vpColor::red, thickness);
+      vpMbGenericTrackerDisplay::displayFeatures(I, tracker);
+      vpMbGenericTrackerDisplay::display(I, tracker, cMo, cam, vpColor::red, thickness);
       //! [Display]
       vpDisplay::displayFrame(I, cMo, cam, 0.025, vpColor::none, thickness);
       vpDisplay::displayText(I, 20 * static_cast<int>(display->getDownScalingFactor()), 10 * static_cast<int>(display->getDownScalingFactor()), "Right click to exit...", vpColor::red);

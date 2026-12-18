@@ -153,6 +153,7 @@ public:
   unsigned int computeNbDetectedCurrent(const vpKltOpencv &_tracker);
   void computeInteractionMatrixAndResidu(const vpHomogeneousMatrix &cMc0, vpColVector &_R, vpMatrix &_J);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   void display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false);
   void display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
@@ -160,6 +161,7 @@ public:
 
   void displayPrimitive(const vpImage<unsigned char> &_I);
   void displayPrimitive(const vpImage<vpRGBa> &_I);
+#endif
 
   /*!
     Get the camera parameters of the face.

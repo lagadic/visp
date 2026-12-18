@@ -8,6 +8,7 @@
 #include <visp3/io/vpImageIo.h>
 //! [Include]
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 //! [Include]
 
 #if defined(VISP_HAVE_PCL) && defined(VISP_HAVE_PCL_SEGMENTATION) && defined(VISP_HAVE_PCL_FILTERS) && defined(VISP_HAVE_PCL_COMMON)
@@ -367,10 +368,6 @@ int main(int argc, char *argv[])
   std::cout << "Camera parameters for color camera (from XML file): " << cam_color << std::endl;
   std::cout << "Camera parameters for depth camera (from XML file): " << cam_depth << std::endl;
 
-  //! [Set display features]
-  tracker.setDisplayFeatures(true);
-  //! [Set display features]
-
   //! [Map transformations]
   vpHomogeneousMatrix depth_M_color;
   {
@@ -394,7 +391,7 @@ int main(int argc, char *argv[])
   //! [Map init]
   std::map<std::string, std::string> mapOfInitFiles;
   mapOfInitFiles["Camera1"] = init_file;
-  tracker.initClick(mapOfImages, mapOfInitFiles, true);
+  vpMbGenericTrackerDisplay::initClick(mapOfImages, tracker, mapOfInitFiles, true);
   //! [Map init]
 
   mapOfImages.clear();
@@ -432,7 +429,8 @@ int main(int argc, char *argv[])
       std::cout << "iter: " << frame_cpt << " cMo:\n" << cMo << std::endl;
 
       //! [Display]
-      tracker.display(I_gray, I_depth, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 3);
+      vpMbGenericTrackerDisplay::displayFeatures(I_gray, I_depth, tracker);
+      vpMbGenericTrackerDisplay::display(I_gray, I_depth, tracker, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 3);
       vpDisplay::displayFrame(I_gray, cMo, cam_color, 0.05, vpColor::none, 3);
       vpDisplay::displayFrame(I_depth, depth_M_color * cMo, cam_depth, 0.05, vpColor::none, 3);
       //! [Display]

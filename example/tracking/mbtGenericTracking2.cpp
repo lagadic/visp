@@ -57,6 +57,7 @@
 #include <visp3/io/vpParseArgv.h>
 #include <visp3/io/vpVideoReader.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 
 #define GETOPTARGS "cCde:fhi:lm:n:opstT:x:vw"
 
@@ -510,7 +511,6 @@ int main(int argc, const char **argv)
 #endif
 
     // Display the moving edges, and the Klt points
-    tracker->setDisplayFeatures(displayFeatures);
 
     // Tells if the tracker has to use Ogre3D for visibility tests
     tracker->setOgreVisibilityTest(useOgre);
@@ -551,11 +551,14 @@ int main(int argc, const char **argv)
       std::map<std::string, std::string> mapOfInitFiles;
       mapOfInitFiles["Camera1"] = initFile;
 
-      dynamic_cast<vpMbGenericTracker *>(tracker)->initClick(mapOfImages, mapOfInitFiles, true);
+      vpMbGenericTrackerDisplay::initClick(mapOfImages, *dynamic_cast<vpMbGenericTracker *>(tracker), mapOfInitFiles, true);
       dynamic_cast<vpMbGenericTracker *>(tracker)->getPose(mapOfCameraPoses);
 
       // display the 3D model at the given pose
-      dynamic_cast<vpMbGenericTracker *>(tracker)->display(mapOfImages, mapOfCameraPoses, mapOfCameraParams,
+      if (displayFeatures) {
+        vpMbGenericTrackerDisplay::displayFeatures(mapOfImages, *dynamic_cast<vpMbGenericTracker *>(tracker));
+      }
+      vpMbGenericTrackerDisplay::display(mapOfImages, *dynamic_cast<vpMbGenericTracker *>(tracker), mapOfCameraPoses, mapOfCameraParams,
         vpColor::red);
     }
     else {
@@ -698,11 +701,17 @@ int main(int argc, const char **argv)
             mapOfSubImages["Camera1"] = &I1;
             mapOfSubImages["Camera2"] = &I2;
 
-            dynamic_cast<vpMbGenericTracker *>(tracker)->display(mapOfSubImages, mapOfCameraPoses, mapOfCameraParams,
+            if (displayFeatures) {
+              vpMbGenericTrackerDisplay::displayFeatures(mapOfSubImages, *dynamic_cast<vpMbGenericTracker *>(tracker));
+            }
+            vpMbGenericTrackerDisplay::display(mapOfSubImages, *dynamic_cast<vpMbGenericTracker *>(tracker), mapOfCameraPoses, mapOfCameraParams,
               vpColor::red, 3);
           }
           else {
-            dynamic_cast<vpMbGenericTracker *>(tracker)->display(mapOfImages, mapOfCameraPoses, mapOfCameraParams,
+            if (displayFeatures) {
+              vpMbGenericTrackerDisplay::displayFeatures(mapOfImages, *dynamic_cast<vpMbGenericTracker *>(tracker));
+            }
+            vpMbGenericTrackerDisplay::display(mapOfImages, *dynamic_cast<vpMbGenericTracker *>(tracker), mapOfCameraPoses, mapOfCameraParams,
               vpColor::red, 3);
           }
           // display the frame

@@ -145,6 +145,7 @@ void vpMbtMeEllipse::computeProjectionError(const vpImage<unsigned char> &I, dou
       double angle1 = acos(vecSite * vecGrad);
       double angle2 = acos(vecSite * (-vecGrad));
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
       if (display) {
         vpDisplay::displayArrow(I, it->get_i(), it->get_j(), static_cast<int>(it->get_i() + length * cos(theta)),
                                 static_cast<int>(it->get_j() + length * sin(theta)), vpColor::blue,
@@ -161,6 +162,11 @@ void vpMbtMeEllipse::computeProjectionError(const vpImage<unsigned char> &I, dou
                                   length >= 20 ? length / 5 : 4, length >= 20 ? length / 10 : 2, thickness);
         }
       }
+#else
+      (void)display;
+      (void)length;
+      (void)thickness;
+#endif
 
       sumErrorRad += std::min<double>(angle1, angle2);
 

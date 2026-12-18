@@ -56,6 +56,7 @@
 #include <visp3/io/vpParseArgv.h>
 #include <visp3/io/vpVideoReader.h>
 #include <visp3/mbt/vpMbKltTracker.h>
+#include <visp3/mbt/vpMbTrackerDisplay.h>
 
 #define GETOPTARGS "x:m:i:n:de:chtfolwv"
 
@@ -411,7 +412,6 @@ int main(int argc, const char **argv)
 #endif
 
     // Display the klt points
-    tracker.setDisplayFeatures(displayKltPoints);
 
     // Tells if the tracker has to use Ogre3D for visibility tests
     tracker.setOgreVisibilityTest(useOgre);
@@ -446,10 +446,13 @@ int main(int argc, const char **argv)
     //   - a ./cube/cube.ppm file to display where the user have to click
     //   (Optional, set by the third parameter)
     if (opt_display && opt_click_allowed) {
-      tracker.initClick(I, initFile, true);
+      vpMbTrackerDisplay::initClick(I, tracker, initFile, true);
       tracker.getPose(cMo);
       // display the 3D model at the given pose
-      tracker.display(I, cMo, cam, vpColor::red);
+      if (displayKltPoints) {
+        vpMbTrackerDisplay::displayFeatures(I, tracker);
+      }
+      vpMbTrackerDisplay::display(I, tracker, cMo, cam, vpColor::red);
     }
     else {
       vpHomogeneousMatrix cMoi(0.02044769891, 0.1101505452, 0.5078963719, 2.063603907, 1.110231561, -0.4392789872);
@@ -539,7 +542,10 @@ int main(int argc, const char **argv)
         tracker.getPose(cMo);
         if (opt_display) {
           // display the 3D model
-          tracker.display(I, cMo, cam, vpColor::darkRed);
+          if (displayKltPoints) {
+            vpMbTrackerDisplay::displayFeatures(I, tracker);
+          }
+          vpMbTrackerDisplay::display(I, tracker, cMo, cam, vpColor::darkRed);
           // display the frame
           vpDisplay::displayFrame(I, cMo, cam, 0.05);
         }

@@ -286,6 +286,7 @@ void vpMbtDistanceCircle::reinitMovingEdge(const vpImage<unsigned char> &I, cons
   Reinit = false;
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
   Display the circle. The 3D circle is projected into the image as an ellipse.
 
@@ -333,6 +334,7 @@ void vpMbtDistanceCircle::display(const vpImage<vpRGBa> &I, const vpHomogeneousM
   double n02_p = params[5];
   vpDisplay::displayEllipse(I, center, n20_p, n11_p, n02_p, true, col, thickness);
 }
+#endif
 
 /*!
   Return a list of features parameters for display.
@@ -408,6 +410,7 @@ std::vector<double> vpMbtDistanceCircle::getModelForDisplay(const vpHomogeneousM
   return params;
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 /*!
    Enable to display the points along the ellipse with a color corresponding
    to their state.
@@ -436,6 +439,7 @@ void vpMbtDistanceCircle::displayMovingEdges(const vpImage<vpRGBa> &I)
       vpDisplay::flush(I);
   }
 }
+#endif
 
 /*!
   Initialize the size of the interaction matrix and the error vector.

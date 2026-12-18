@@ -247,11 +247,11 @@ The following table sums up how to call the different methods based on the camer
 <tr><td>Load a model file:                    <td>tracker.loadModel("model.cao")        <td>tracker.loadModel("model1.cao", "model2.cao")                     <td>tracker.loadModel(mapOfModelFiles)                                <td>Different models can be used.
 <tr><td>Get the intrinsic camera parameters:  <td>tracker.getCameraParameters(cam)      <td>tracker.getCameraParameters(cam1, cam2)                           <td>tracker.getCameraParameters(mapOfCam)                             <td>
 <tr><td>Set the transformation matrix between each camera and the reference one: <td>   <td>tracker.setCameraTransformationMatrix(mapOfCamTrans)              <td>tracker.setCameraTransformationMatrix(mapOfCamTrans)              <td>For the reference camera, the identity homogeneous matrix must be used.
-<tr><td>Setting to display the features:      <td>tracker.setDisplayFeatures(true)      <td>tracker.setDisplayFeatures(true)                                  <td>tracker.setDisplayFeatures(true)                                  <td>This is a general parameter.
-<tr><td>Initialize the pose by click:         <td>tracker.initClick(I, "f_init.init")   <td>tracker.initClick(I1, I2, "f_init1.init", "f_init2.init")         <td>tracker.initClick(mapOfImg, mapOfInitFiles)                       <td>Assuming the transformation matrices between the cameras have been set, some init files can be omitted as long as the reference camera has an init file. The corresponding images must be supplied.
+<tr><td>Display the features:                 <td>vpMbGenericTrackerDisplay::displayFeatures(I, tracker) <td>vpMbGenericTrackerDisplay::displayFeatures(I1, I2, tracker) <td>vpMbGenericTrackerDisplay::displayFeatures(mapOfImg, tracker) <td>Features used during the last tracking (moving-edges, keypoints, depth normals).
+<tr><td>Initialize the pose by click:         <td>vpMbGenericTrackerDisplay::initClick(I, tracker, "f_init.init") <td>vpMbGenericTrackerDisplay::initClick(I1, I2, tracker, "f_init1.init", "f_init2.init") <td>vpMbGenericTrackerDisplay::initClick(mapOfImg, tracker, mapOfInitFiles) <td>Assuming the transformation matrices between the cameras have been set, some init files can be omitted as long as the reference camera has an init file. The corresponding images must be supplied.
 <tr><td>Track the object:                     <td>tracker.track(I)                      <td>tracker.track(I1, I2)                                             <td>tracker.track(mapOfImg)                                           <td>See the documentation to track with pointcloud.
 <tr><td>Get the pose:                         <td>tracker.getPose(cMo)                  <td>tracker.getPose(c1Mo, c2Mo)                                       <td>tracker.getPose(mapOfPoses)                                       <td>tracker.getPose(cMo) will return the pose for the reference camera in the stereo/multiple cameras configurations.
-<tr><td>Display the model:                    <td>tracker.display(I, cMo, cam, ...)     <td>tracker.display(I1, I2, c1Mo, c2Mo, cam1, cam2, ...)              <td>tracker.display(mapOfImg, mapOfPoses, mapOfCam, ...)              <td>
+<tr><td>Display the model:                    <td>vpMbGenericTrackerDisplay::display(I, tracker, cMo, cam, ...) <td>vpMbGenericTrackerDisplay::display(I1, I2, tracker, c1Mo, c2Mo, cam1, cam2, ...) <td>vpMbGenericTrackerDisplay::display(mapOfImg, tracker, mapOfPoses, mapOfCam, ...) <td>
 </table>
 
 \note As the trackers are stored in an alphabetic order internally, you have to match the method parameters with the correct
@@ -326,10 +326,6 @@ To load the 3D object model, we use:
 
 \snippet tutorial-mb-generic-tracker-rgbd.cpp Load cao
 
-We can also use the following setting that enables the display of the features used during the tracking:
-
-\snippet tutorial-mb-generic-tracker-rgbd.cpp Set display features
-
 We then set the map of transformations between our two sensors indicating that the color sensor frame is the reference
 frame. `depth_M_color` matrix is read from the input file `depth_M_color.txt`.
 
@@ -352,7 +348,7 @@ To get the current camera pose:
 
 \snippet tutorial-mb-generic-tracker-rgbd.cpp Get pose
 
-To display the model with the estimated pose and also the object frame:
+To display the features used during the tracking, the model with the estimated pose and also the object frame:
 
 \snippet tutorial-mb-generic-tracker-rgbd.cpp Display
 

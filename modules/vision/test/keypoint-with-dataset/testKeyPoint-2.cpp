@@ -54,6 +54,7 @@
 #include <visp3/io/vpParseArgv.h>
 #include <visp3/io/vpVideoReader.h>
 #include <visp3/mbt/vpMbEdgeTracker.h>
+#include <visp3/mbt/vpMbTrackerDisplay.h>
 #include <visp3/vision/vpKeyPoint.h>
 
 // List of allowed command line options
@@ -222,7 +223,7 @@ void run_test(const std::string &env_ipath, bool opt_click_allowed, bool opt_dis
   // Initialize the pose
   std::string init_file = vpIoTools::createFilePath(env_ipath, "mbt/cube.init");
   if (opt_display && opt_click_allowed) {
-    tracker.initClick(I, init_file);
+    vpMbTrackerDisplay::initClick(I, tracker, init_file);
   }
   else {
     vpHomogeneousMatrix cMoi(0.02044769891, 0.1101505452, 0.5078963719, 2.063603907, 1.110231561, -0.4392789872);
@@ -356,7 +357,7 @@ void run_test(const std::string &env_ipath, bool opt_click_allowed, bool opt_dis
       tracker.setPose(I, cMo);
 
       if (opt_display) {
-        tracker.display(I, cMo, cam, vpColor::red, 2);
+        vpMbTrackerDisplay::display(I, tracker, cMo, cam, vpColor::red, 2);
         vpDisplay::displayFrame(I, cMo, cam, 0.025, vpColor::none, 3);
 
         std::vector<vpImagePoint> ransacInliers = keypoints.getRansacInliers();
@@ -386,7 +387,7 @@ void run_test(const std::string &env_ipath, bool opt_click_allowed, bool opt_dis
           cam.get_v0() + I.getHeight());
         tracker.setCameraParameters(cam2);
         tracker.setPose(IMatching, cMo);
-        tracker.display(IMatching, cMo, cam2, vpColor::red, 2);
+        vpMbTrackerDisplay::display(IMatching, tracker, cMo, cam2, vpColor::red, 2);
         vpDisplay::displayFrame(IMatching, cMo, cam2, 0.025, vpColor::none, 3);
       }
     }

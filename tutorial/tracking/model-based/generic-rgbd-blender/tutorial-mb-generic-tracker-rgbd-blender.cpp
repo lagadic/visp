@@ -8,6 +8,7 @@
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/io/vpImageIo.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 
 #if defined(VISP_HAVE_OPENCV) && defined(HAVE_OPENCV_IMGCODECS) && defined(VISP_HAVE_PUGIXML)
 #ifdef ENABLE_VISP_NAMESPACE
@@ -296,7 +297,6 @@ int main(int argc, const char **argv)
     tracker.getCameraParameters(cam_color, cam_depth);
   else
     tracker.getCameraParameters(cam_color);
-  tracker.setDisplayFeatures(true);
   std::cout << "cam_color:\n" << cam_color << std::endl;
 
   if (!disable_depth)
@@ -341,7 +341,7 @@ int main(int argc, const char **argv)
     tracker.initFromPose(I, cMo_ground_truth); // I and I_depth must be the same size when using depth features!
   }
   else {
-    tracker.initClick(I, mbt_init_file, true); // I and I_depth must be the same size when using depth features!
+    vpMbGenericTrackerDisplay::initClick(I, tracker, mbt_init_file, true); // I and I_depth must be the same size when using depth features!
   }
 
   try {
@@ -380,11 +380,13 @@ int main(int argc, const char **argv)
         std::cout << "cMo:\n" << cMo << std::endl;
       std::cout << "cMo ground truth:\n" << cMo_ground_truth << std::endl;
       if (!disable_depth) {
-        tracker.display(I, I_depth, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 2);
+        vpMbGenericTrackerDisplay::displayFeatures(I, I_depth, tracker);
+        vpMbGenericTrackerDisplay::display(I, I_depth, tracker, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 2);
         vpDisplay::displayFrame(I_depth, depth_M_color * cMo, cam_depth, 0.05, vpColor::none, 2);
       }
       else {
-        tracker.display(I, cMo, cam_color, vpColor::red, 2);
+        vpMbGenericTrackerDisplay::displayFeatures(I, tracker);
+        vpMbGenericTrackerDisplay::display(I, tracker, cMo, cam_color, vpColor::red, 2);
       }
 
       vpDisplay::displayFrame(I, cMo, cam_color, 0.05, vpColor::none, 2);

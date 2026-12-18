@@ -223,10 +223,6 @@ To this end modify the previous line with:
 tracker->loadModel(objectname + ".wrl");
 \endcode
 
-Once the model of the object to track is loaded, with the next line the display in the image window of additional drawings in overlay such
-as the moving edges positions, is then enabled by:
-\snippet tutorial-mb-generic-tracker.cpp Set display
-
 Now we have to initialize the tracker. With the next line we choose to use a user interaction (see \ref mb_generic_init_user).
 \snippet tutorial-mb-generic-tracker.cpp Init
 
@@ -236,8 +232,9 @@ Next, in the infinite while loop, after displaying the next image, we track the 
 The result of the tracking is a pose \c cMo that can be obtained by:
 \snippet tutorial-mb-generic-tracker.cpp Get pose
 
-Next lines are used first to retrieve the camera parameters used by the tracker, then to display the visible part of the cad model using
-red lines with 2 as thickness, and finally to display the object frame at the estimated position \c cMo. Each axis of the frame are 0.025
+Next lines are used first to retrieve the camera parameters used by the tracker, then to display with
+vpMbGenericTrackerDisplay the features used during the tracking, such as the moving edges positions, and the visible
+part of the cad model using red lines with 2 as thickness, and finally to display the object frame at the estimated position \c cMo. Each axis of the frame are 0.025
 meters long. Using vpColor::none indicates that x-axis is displayed in red, y-axis in green, while z-axis in blue. The thickness of the axis is 3.
 \snippet tutorial-mb-generic-tracker.cpp Display
 
@@ -344,7 +341,7 @@ There are two ways to initialize the tracker, either by user interaction, either
 \subsection mb_generic_init_user 4.1. Initialization by user click
 
 The tracker could be initialized by the user that has to click on at least 4 points on the object seen in the image.
-To this end, vpMbGenericTracker::initClick() function has to be used.
+To this end, vpMbGenericTrackerDisplay::initClick() function has to be used.
 
 \snippet tutorial-mb-generic-tracker.cpp Init
 
@@ -873,7 +870,8 @@ while (! end)
 
 \note The function vpMbTracker::getProjectionError() is able to compute the projection error only from moving edges that are located on
 visible faces, while vpMbGenericTracker::computeCurrentProjectionError() is not able to distinguish between visible & non visible faces.
-Thus, results may be more precise with vpMbTracker::getProjectionError(). The tracker allows to display gradient and model orientation
+Thus, results may be more precise with vpMbTracker::getProjectionError(). When ViSP is built with
+`BUILD_EMBEDDED_DISPLAY=ON` (default), the tracker allows to display gradient and model orientation
 when computing the projection error. To this end use the following:
 \code
 vpMbGenericTracker tracker;

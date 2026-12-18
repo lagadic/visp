@@ -26,6 +26,7 @@
 #include <visp3/detection/vpDetectorAprilTag.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 
 #if (VISP_HAVE_OPENCV_VERSION < 0x030000) && defined(HAVE_OPENCV_HIGHGUI)
 #include <opencv2/highgui/highgui.hpp> // for cv::VideoCapture
@@ -121,7 +122,8 @@ state_t track(const vpImage<unsigned char> &I, vpMbGenericTracker &tracker, doub
   }
 
   // Display
-  tracker.display(I, cMo, cam, vpColor::red, 2);
+  vpMbGenericTrackerDisplay::displayFeatures(I, tracker);
+  vpMbGenericTrackerDisplay::display(I, tracker, cMo, cam, vpColor::red, 2);
   vpDisplay::displayFrame(I, cMo, cam, 0.025, vpColor::none, 3);
   vpDisplay::displayText(I, 40, 20, "State: tracking in progress", vpColor::red);
   {
@@ -462,7 +464,6 @@ int main(int argc, const char **argv)
     tracker.setCameraParameters(cam);
     // model definition
     tracker.loadModel("cube.cao");
-    tracker.setDisplayFeatures(true);
     tracker.setAngleAppear(vpMath::rad(70));
     tracker.setAngleDisappear(vpMath::rad(80));
 

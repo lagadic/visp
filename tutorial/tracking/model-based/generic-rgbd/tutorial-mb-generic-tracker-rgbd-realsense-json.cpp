@@ -8,6 +8,7 @@
 #include <visp3/core/vpIoTools.h>
 #include <visp3/gui/vpDisplayFactory.h>
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 #include <visp3/sensor/vpRealSense2.h>
 
 #include VISP_NLOHMANN_JSON(json.hpp)
@@ -217,7 +218,7 @@ int main(int argc, char *argv[])
 
   tracker.setProjectionErrorComputation(true);
   //! [Init tracking]
-  tracker.initClick(mapOfImages, mapOfInitFiles, true);
+  vpMbGenericTrackerDisplay::initClick(mapOfImages, tracker, mapOfInitFiles, true);
   //! [Init tracking]
   //! [Tracking]
   std::vector<double> times_vec;
@@ -291,20 +292,20 @@ int main(int argc, char *argv[])
 
       // Display tracking results
       if (!tracking_failed) {
-        // Turn display features on
-        tracker.setDisplayFeatures(true);
-
         if (use_color && use_depth) {
-          tracker.display(I_gray, I_depth, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 3);
+          vpMbGenericTrackerDisplay::displayFeatures(I_gray, I_depth, tracker);
+          vpMbGenericTrackerDisplay::display(I_gray, I_depth, tracker, cMo, depth_M_color * cMo, cam_color, cam_depth, vpColor::red, 3);
           vpDisplay::displayFrame(I_gray, cMo, cam_color, 0.05, vpColor::none, 3);
           vpDisplay::displayFrame(I_depth, depth_M_color * cMo, cam_depth, 0.05, vpColor::none, 3);
         }
         else if (use_color) {
-          tracker.display(I_gray, cMo, cam_color, vpColor::red, 3);
+          vpMbGenericTrackerDisplay::displayFeatures(I_gray, tracker);
+          vpMbGenericTrackerDisplay::display(I_gray, tracker, cMo, cam_color, vpColor::red, 3);
           vpDisplay::displayFrame(I_gray, cMo, cam_color, 0.05, vpColor::none, 3);
         }
         else if (use_depth) {
-          tracker.display(I_depth, cMo, cam_depth, vpColor::red, 3);
+          vpMbGenericTrackerDisplay::displayFeatures(I_depth, tracker);
+          vpMbGenericTrackerDisplay::display(I_depth, tracker, cMo, cam_depth, vpColor::red, 3);
           vpDisplay::displayFrame(I_depth, cMo, cam_depth, 0.05, vpColor::none, 3);
         }
 

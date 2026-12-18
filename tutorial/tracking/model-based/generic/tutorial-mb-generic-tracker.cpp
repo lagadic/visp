@@ -5,6 +5,7 @@
 #include <visp3/io/vpImageIo.h>
 //! [Include]
 #include <visp3/mbt/vpMbGenericTracker.h>
+#include <visp3/mbt/vpMbGenericTrackerDisplay.h>
 //! [Include]
 #include <visp3/io/vpVideoReader.h>
 
@@ -137,11 +138,8 @@ int main(int argc, char **argv)
     //! [Load cao]
     tracker.loadModel(objectname + ".cao");
     //! [Load cao]
-    //! [Set display]
-    tracker.setDisplayFeatures(true);
-    //! [Set display]
     //! [Init]
-    tracker.initClick(I, objectname + ".init", true);
+    vpMbGenericTrackerDisplay::initClick(I, tracker, objectname + ".init", true);
     //! [Init]
 
     while (!g.end()) {
@@ -155,7 +153,8 @@ int main(int argc, char **argv)
       //! [Get pose]
       //! [Display]
       tracker.getCameraParameters(cam);
-      tracker.display(I, cMo, cam, vpColor::red, 2);
+      vpMbGenericTrackerDisplay::displayFeatures(I, tracker);
+      vpMbGenericTrackerDisplay::display(I, tracker, cMo, cam, vpColor::red, 2);
       //! [Display]
       vpDisplay::displayFrame(I, cMo, cam, 0.025, vpColor::none, 3);
       vpDisplay::displayText(I, 10, 10, "A click to exit...", vpColor::red);

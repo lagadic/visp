@@ -160,6 +160,7 @@ public:
   void computeNormalVisibility(double nx, double ny, double nz, const vpHomogeneousMatrix &cMo,
                                const vpCameraParameters &camera, vpColVector &correct_normal, vpPoint &centroid);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   void display(const vpImage<unsigned char> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                const vpColor &col, unsigned int thickness = 1, bool displayFullModel = false);
   void display(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
@@ -169,6 +170,7 @@ public:
                       double scale = 0.05, unsigned int thickness = 1);
   void displayFeature(const vpImage<vpRGBa> &I, const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                       double scale = 0.05, unsigned int thickness = 1);
+#endif
 
   std::vector<std::vector<double> > getFeaturesForDisplay(const vpHomogeneousMatrix &cMo, const vpCameraParameters &cam,
                                                           double scale = 0.05);

@@ -5,6 +5,7 @@
 #include <visp3/io/vpImageIo.h>
 #include <visp3/io/vpVideoReader.h>
 #include <visp3/mbt/vpMbEdgeKltTracker.h>
+#include <visp3/mbt/vpMbTrackerDisplay.h>
 
 int main(int argc, char **argv)
 {
@@ -101,8 +102,7 @@ int main(int argc, char **argv)
     tracker.setOgreVisibilityTest(true);
     tracker.setOgreShowConfigDialog(false);
     tracker.loadModel(objectname + ".cao");
-    tracker.setDisplayFeatures(true);
-    tracker.initClick(I, objectname + ".init", true);
+    vpMbTrackerDisplay::initClick(I, tracker, objectname + ".init", true);
 
     while (!g.end()) {
       g.acquire(I);
@@ -110,7 +110,8 @@ int main(int argc, char **argv)
       tracker.track(I);
       tracker.getPose(cMo);
       tracker.getCameraParameters(cam);
-      tracker.display(I, cMo, cam, vpColor::red, 2);
+      vpMbTrackerDisplay::displayFeatures(I, tracker);
+      vpMbTrackerDisplay::display(I, tracker, cMo, cam, vpColor::red, 2);
       vpDisplay::displayFrame(I, cMo, cam, 0.025, vpColor::none, 3);
       vpDisplay::displayText(I, 10, 10, "A click to exit...", vpColor::red);
       vpDisplay::flush(I);
