@@ -35,7 +35,7 @@
 
 import sys
 from pathlib import Path
-from setuptools import setup
+from setuptools import setup, find_namespace_packages
 
 # The stubs generator is shared with the CMake install (INSTALL_PYTHON_BINDINGS=ON)
 sys.path.insert(0, str(Path(__file__).parent.absolute()))
@@ -45,10 +45,12 @@ base_path = Path(__file__).parent.absolute()
 stubs_generator = StubsGenerator(base_path / 'gen', base_path / 'visp')
 stubs_generator.run()
 
+# Each stubs sub-folder (visp.core, visp.ar, visp.python...) has to be declared as a package,
+# otherwise recent setuptools versions warn that it "would be ignored"
+stubs_packages = find_namespace_packages(where=str(base_path), include=['visp', 'visp.*'])
+
 setup(
-  packages=['visp'],
+  packages=stubs_packages,
   zip_safe=False,
-  package_data = {
-    'visp': stubs_generator.package_data
-  },
+  package_data={ package: ['*.pyi'] for package in stubs_packages },
 )
