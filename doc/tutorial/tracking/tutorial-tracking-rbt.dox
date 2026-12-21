@@ -111,7 +111,7 @@ As the RBT is a tracking algorithm, an initial pose must be provided. Given an i
 track an object in a sequence of frames. This also assumes that the motion between consecutive frame is small enough so
 that the tracker can retrieve the features and correctly update the pose of the object in the camera frame.
 Otherwise, there is a risk of divergence, leading to a need for reinitialization.
-This can be done via click (see \ref mb_generic_init_user section and the vpRBTracker::initClick() method).
+This can be done via click (see \ref mb_generic_init_user section and the vpRBTrackerDisplay::initClick() function).
 Otherwise, you can use a pose estimation algorithm (e.g. Megapose described in \ref tutorial-tracking-megapose and
 vpMegaPose::estimatePoses() method) followed by a call to vpRBTracker::setPose().
 
@@ -330,7 +330,7 @@ This subsection details the parameters that you can tweak through JSON.
 | Field | Type | Description
 | :---- | :---- | :----
 | model | string | Optional path to the 3D model of the object. If not present, it should be set using vpRBTracker::setModelPath() before calling vpRBTracker::startTracking()
-| displaySilhouette | Boolean | Whether to display the object silhouette from the last rendered frame when calling vpRBTracker::display(). Note that since this is the last rendered frame, it may appear laggy.
+| displaySilhouette | Boolean | Whether to display the object silhouette from the last rendered frame when calling vpRBTrackerDisplay::display(). Note that since this is the last rendered frame, it may appear laggy.
 | updateRenderThreshold | float | Optional. The motion threshold between the last render and the current object pose above which the object should be rerendered and the renders updated. By default, this metric is specified in meters. This threshold is also used when rerendering after odometry. Set this value to 0 to always perform rendering.
 | camera | Dictionary | Optional camera intrinsics. See \ref rbt_tracking_config_camera.
 | vvs | Dictionary | Parameters for optimization. See \ref rbt_tracking_config_optimization.
@@ -496,7 +496,7 @@ For each feature, these values can be defined:
 | Field | Type | Description
 | :---- | :---- | :----
 | weight | float or vpTemporalWeighting | The importance given by the user to this feature type.
-| display | boolean | Whether the features should be displayed when calling vpRBTracker::display().
+| display | boolean | Whether the features should be displayed when calling vpRBTrackerDisplay::display().
 
 
 For weighting, it can be of interest for certain features to give them more importance at the end of optimization, when the pose should be close to the correct solution.
@@ -1073,7 +1073,7 @@ In the first three cases, this means that tracking should be reinitialized.
 After that, we check (if it has been computed) the tracking confidence score. If it is low, we emit a warning.
 In a more complete application, the pipeline would contain an automatic reinitialization procedure.
 
-We then display the current frame and overlay the tracking information
+We then display the current frame and overlay the tracking information with vpRBTrackerDisplay::display() and vpRBTrackerDisplay::displayMask()
 \snippet tutorial-rbt-realsense.cpp Display
 
 On the grayscale image, you can see:

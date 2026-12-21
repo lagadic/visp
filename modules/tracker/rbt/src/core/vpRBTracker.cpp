@@ -678,29 +678,17 @@ void vpRBTracker::addTracker(std::shared_ptr<vpRBFeatureTracker> tracker)
   m_trackers.push_back(tracker);
 }
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
 void vpRBTracker::displayMask(vpImage<unsigned char> &Imask) const
 {
-  if (m_mask) {
-    m_mask->display(m_currentFrame.mask, Imask);
-  }
+  vpRBTrackerDisplay::displayMask(Imask, *this);
 }
 
 void vpRBTracker::display(const vpImage<unsigned char> &I, const vpImage<vpRGBa> &IRGB, const vpImage<unsigned char> &depth)
 {
-  if (m_currentFrame.renders.normals.getSize() == 0) {
-    return;
-  }
-
-  if (m_displaySilhouette) {
-    displaySilhouette(IRGB, m_currentFrame);
-  }
-
-  for (std::shared_ptr<vpRBFeatureTracker> &tracker : m_trackers) {
-    if (tracker->featuresShouldBeDisplayed()) {
-      tracker->display(m_currentFrame.cam, I, IRGB, depth);
-    }
-  }
+  vpRBTrackerDisplay::display(I, IRGB, depth, *this);
 }
+#endif
 
 vpObjectCentricRenderer &vpRBTracker::getRenderer()
 {
