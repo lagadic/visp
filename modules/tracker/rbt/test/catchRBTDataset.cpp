@@ -45,6 +45,7 @@
 #include <visp3/core/vpImageConvert.h>
 #include <visp3/io/vpImageIo.h>
 #include <visp3/rbt/vpRBTracker.h>
+#include <visp3/rbt/vpRBTrackerDisplay.h>
 
 #include <visp3/rbt/vpRBSilhouetteMeTracker.h>
 #include <visp3/rbt/vpRBSilhouetteCCDTracker.h>
@@ -207,7 +208,7 @@ public:
       else {
         tracker.setModelPath(vpIoTools::createFilePath(objectFolder, objectName + ".obj"));
         tracker.startTracking();
-        tracker.initClick(m_frames[0].IRGB, objectClickInitFile, true);
+        vpRBTrackerDisplay::initClick(m_frames[0].IRGB, tracker, objectClickInitFile, true);
         vpHomogeneousMatrix cMo;
         tracker.getPose(cMo);
         std::ofstream f(objectInitFile);
@@ -360,11 +361,11 @@ SCENARIO("Running tracker on sequences with ground truth", "[rbt]")
 
 
             vpDisplay::display(displayI); vpDisplay::display(displayRGB); vpDisplay::display(displayDepth);
-            tracker.display(displayI, displayRGB, displayDepth);
+            vpRBTrackerDisplay::display(displayI, displayRGB, displayDepth, tracker);
             vpDisplay::displayFrame(displayI, cMo, sequence.cam(), 0.05, vpColor::none);
             vpDisplay::displayFrame(displayI, sequence.getGroundTruthGridPose(i), sequence.cam(), 0.05, vpColor::yellow);
 
-            tracker.displayMask(displayMask);
+            vpRBTrackerDisplay::displayMask(displayMask, tracker);
             vpDisplay::flush(displayI);
             vpDisplay::flush(displayRGB);
             vpDisplay::flush(displayDepth);

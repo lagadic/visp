@@ -19,6 +19,8 @@ ViSP 3.7.1 (current version)
     . vpMbTrackerDisplay and vpMbGenericTrackerDisplay in the mbt module that separate the display of the model and
       of the tracked features, as well as the click-based initialization, from the tracking done in vpMbTracker and
       vpMbGenericTracker
+    . vpRBTrackerDisplay in the rbt module that separates the display and the click-based initialization from the
+      tracking done in vpRBTracker
     . vpMbTracker::getFeaturesForDisplay() that returns the features used during the last tracking
   - Deprecated
     . In vpDetectorAprilTag remove support for deprecated 25h7 family
@@ -42,7 +44,8 @@ ViSP 3.7.1 (current version)
       vpDetectorAprilTagDisplay. Finally, it applies to the model-based trackers: vpMbTracker and its derived
       classes like vpMbGenericTracker no longer draw during the tracking, and their display(), initClick(),
       setDisplayFeatures() and setProjectionErrorDisplay*() functions are not available. Use rather
-      vpMbTrackerDisplay and vpMbGenericTrackerDisplay
+      vpMbTrackerDisplay and vpMbGenericTrackerDisplay. In the render-based tracker, vpRBTracker display(),
+      displayMask() and initClick() functions are not available. Use rather vpRBTrackerDisplay
     . The AprilTag 3rd-party integration has been completely redesigned. It now supports three flexible usage modes:
       - System Package: Use the library installed via your package manager (e.g., apt install libapriltag-dev),
       - External Installation: Detect an existing installation built from the official repository,

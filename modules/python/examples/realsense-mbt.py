@@ -46,7 +46,7 @@ from visp.core import CameraParameters, HomogeneousMatrix
 from visp.core import Color, Display, ImageConvert
 from visp.core import ImageGray, ImageUInt16, ImageRGBa
 from visp.io import ImageIo
-from visp.mbt import MbGenericTracker
+from visp.mbt import MbGenericTracker, MbTrackerDisplay
 from visp.python.display_utils import get_display
 import pyrealsense2 as rs
 
@@ -159,7 +159,6 @@ if __name__ == '__main__':
   # Camera intrinsics
 
   tracker.setCameraParameters(*((cam_color,) if args.disable_depth else (cam_color, cam_depth)))
-  tracker.setDisplayFeatures(True)
 
   print('Color intrinsics:', cam_color)
   print('Depth intrinsics:', cam_depth)
@@ -190,7 +189,7 @@ if __name__ == '__main__':
     if event:
       break
 
-  tracker.initClick(I, str(mbt_model.init_file))
+  MbTrackerDisplay.initClick(I, tracker, str(mbt_model.init_file))
   start_time =  time.time()
   for frame_data in data_generator:
     if I_depth is not None:
@@ -213,7 +212,8 @@ if __name__ == '__main__':
     tracker.getPose(cMo)
 
     Display.displayFrame(I, cMo, cam_color, 0.05, Color.none, 2)
-    tracker.display(I, cMo, cam_color, Color.red, 2)
+    MbTrackerDisplay.displayFeatures(I, tracker)
+    MbTrackerDisplay.display(I, tracker, cMo, cam_color, Color.red, 2)
     Display.flush(I)
     if not args.disable_depth:
       Display.flush(I_depth)
