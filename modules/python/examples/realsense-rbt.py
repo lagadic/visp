@@ -47,7 +47,7 @@ from visp.core import CameraParameters, HomogeneousMatrix
 from visp.core import Color, Display, ImageConvert
 from visp.core import ImageGray, ImageUInt16, ImageRGBa, ImageFloat
 from visp.io import ImageIo
-from visp.rbt import RBTracker, RBFeatureTracker, RBFeatureTrackerInput
+from visp.rbt import RBTracker, RBTrackerDisplay, RBFeatureTracker, RBFeatureTrackerInput
 from visp.python.display_utils import get_display
 from visp.python.rbt import PythonRBExtensions
 
@@ -200,7 +200,7 @@ if __name__ == '__main__':
     if event:
       break
   tracker.startTracking()
-  tracker.initClick(I, initfile_path, True)
+  RBTrackerDisplay.initClick(I, tracker, initfile_path, True)
   start_time =  time.time()
   for frame_data in data_generator:
     if frame_data.I_depth is not None:
@@ -224,7 +224,7 @@ if __name__ == '__main__':
     cMo = HomogeneousMatrix()
     tracker.getPose(cMo)
 
-    tracker.display(I, IRGB, I_depth)
+    RBTrackerDisplay.display(I, IRGB, I_depth, tracker)
     Display.displayFrame(I, cMo, cam_color, 0.05, Color.none, 2)
 
 

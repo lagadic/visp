@@ -44,6 +44,7 @@
 #include <visp3/ar/vpPanda3DFrameworkManager.h>
 
 #include <visp3/rbt/vpRBTracker.h>
+#include <visp3/rbt/vpRBTrackerDisplay.h>
 
 #ifdef ENABLE_VISP_NAMESPACE
 using namespace VISP_NAMESPACE_NAME;
@@ -178,7 +179,7 @@ int main(int argc, const char **argv)
     tracker.setPose(baseArgs.cMoInit);
   }
   else if (baseArgs.display) {
-    tracker.initClick(Id, baseArgs.initFile, true);
+    vpRBTrackerDisplay::initClick(Id, tracker, baseArgs.initFile, true);
   }
   else {
     throw vpException(vpException::notImplementedError, "Cannot initialize tracking: no auto init function provided");
@@ -279,8 +280,8 @@ int main(int argc, const char **argv)
       vpDisplay::displayText(Id, 20, 20, "Click to quit", vpColor::red);
       vpDisplay::display(Icol);
 
-      tracker.display(Id, Icol, depthDisplay);
-      tracker.displayMask(IProbaDisplay);
+      vpRBTrackerDisplay::display(Id, Icol, depthDisplay, tracker);
+      vpRBTrackerDisplay::displayMask(IProbaDisplay, tracker);
       vpDisplay::display(IProbaDisplay);
       vpDisplay::displayFrame(Icol, cMo, cam, 0.05, vpColor::none, 2);
       vpDisplay::flush(Icol);

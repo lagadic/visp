@@ -50,6 +50,7 @@ int main()
 #include <visp3/ar/vpPanda3DFrameworkManager.h>
 
 #include <visp3/rbt/vpRBTracker.h>
+#include <visp3/rbt/vpRBTrackerDisplay.h>
 
 #include "render-based-tutorial-utils.h"
 
@@ -230,7 +231,7 @@ int main(int argc, const char **argv)
     tracker.setPose(baseArgs.cMoInit);
   }
   else if (baseArgs.display) {
-    tracker.initClick(Id, baseArgs.initFile, true);
+    vpRBTrackerDisplay::initClick(Id, tracker, baseArgs.initFile, true);
     tracker.getPose(cMo);
   }
   else {
@@ -317,7 +318,7 @@ int main(int argc, const char **argv)
       }
 
       vpDisplay::display(Id); vpDisplay::display(Icol); vpDisplay::display(IdepthDisplay);
-      tracker.display(Id, Icol, IdepthDisplay);
+      vpRBTrackerDisplay::display(Id, Icol, IdepthDisplay, tracker);
 
       vpDisplay::displayFrame(Icol, cMo, cam, 0.05, vpColor::none, 2);
       vpDisplay::displayText(Id, 20, 5, "Right click to exit", vpColor::red);
@@ -332,7 +333,7 @@ int main(int argc, const char **argv)
           break;
         }
       }
-      tracker.displayMask(IProbaDisplay);
+      vpRBTrackerDisplay::displayMask(IProbaDisplay, tracker);
       vpDisplay::display(IProbaDisplay);
       vpDisplay::flush(Id); vpDisplay::flush(Icol);
       vpDisplay::flush(IdepthDisplay); vpDisplay::flush(IProbaDisplay);

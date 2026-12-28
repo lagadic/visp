@@ -14,6 +14,7 @@ template <typename T>
 class vpImage;
 
 class vpRBTracker;
+class vpRBTrackerDisplay;
 /**
  * \brief A set of utilities to perform initialization.
  *
@@ -36,16 +37,12 @@ public:
   void setCameraParameters(const vpCameraParameters &cam) { m_cam = cam; }
 
   friend vpRBTracker;
+  friend class vpRBTrackerDisplay;
 
 protected:
   void removeCommentsAndEmptyLines(std::ifstream &fileId);
 
 private:
-#ifdef VISP_HAVE_MODULE_GUI
-  template <typename T>
-  void initClick(const vpImage<T> &I, const std::string &initFile, bool displayHelp, vpRBTracker &tracker);
-#endif
-
   std::string m_poseSavingFileName;
 
   vpHomogeneousMatrix m_cMo;

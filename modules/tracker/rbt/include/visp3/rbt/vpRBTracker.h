@@ -46,6 +46,7 @@
 #include <visp3/rbt/vpRBTrackingResult.h>
 #include <visp3/rbt/vpRBConvergenceMetric.h>
 #include <visp3/rbt/vpRBInitializationHelper.h>
+#include <visp3/rbt/vpRBTrackerDisplay.h>
 #include <visp3/core/vpDisplay.h>
 
 #include <ostream>
@@ -375,6 +376,7 @@ public:
   */
   double score(const vpHomogeneousMatrix &cMo, const vpImage<unsigned char> &I, const vpImage<vpRGBa> &IRGB, const vpImage<float> &depth);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /**
    * \name Display
    * @{
@@ -385,6 +387,9 @@ public:
    * If no object segmentation method is set, then this method has no effect.
    * \param Imask the image into which to write the display representation of the mask.
    *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpRBTrackerDisplay::displayMask() that is always available.
+   *
    * \see setObjectSegmentationMethod, display
   */
   void displayMask(vpImage<unsigned char> &Imask) const;
@@ -392,10 +397,12 @@ public:
   /**
    * \brief Displays tracker information such as current pose, object silhouette and tracked features on display images.
    *
-   *
    * \param I Grayscale display image
    * \param IRGB  Color display image
    * \param depth Depth display image
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpRBTrackerDisplay::display() that is always available.
   */
   void display(const vpImage<unsigned char> &I, const vpImage<vpRGBa> &IRGB, const vpImage<unsigned char> &depth);
   /**
@@ -421,18 +428,21 @@ public:
    * \param initFile The path to the initialization file.
    * \param displayHelp Whether to display an image to help with initialization.
    * If true and the init file is "path/to/object.init", then the function will look for an image "path/to/object.{png, jpg, jpeg, ppm}".
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
+   * Use rather vpRBTrackerDisplay::initClick() that is always available.
   */
   template <typename ImageType>
   typename std::enable_if<std::is_same<ImageType, unsigned char>::value || std::is_same<ImageType, vpRGBa>::value, void >::type initClick(const vpImage<ImageType> &I, const std::string &initFile, bool displayHelp)
   {
-    vpRBInitializationHelper initializer;
-    initializer.setCameraParameters(m_cam);
-    initializer.initClick(I, initFile, displayHelp, *this);
-    setPose(initializer.getPose());
+    vpRBTrackerDisplay::initClick(I, *this, initFile, displayHelp);
   }
+#endif
 #endif
 
   friend vpRBInitializationHelper;
+  friend vpRBTrackerDisplay;
+
 protected:
 
   vpRBTrackingResult track(vpRBFeatureTrackerInput &input);
@@ -456,6 +466,7 @@ protected:
   */
   void updateRender(vpRBFeatureTrackerInput &frame, const vpHomogeneousMatrix &cMo);
 
+#if defined(VISP_BUILD_EMBEDDED_DISPLAY)
   /**
    * \brief Display the object silhouette of the frame in I
    *
@@ -463,22 +474,15 @@ protected:
    * \tparam T Pixel type of I
    * \param I The image where to display the object silhouette
    * \param frame Frame containing the rendered data. Does not have to be last pose or associated to the estimated pose of I.
+   *
+   * \note This function is only available when ViSP is built with `VISP_BUILD_EMBEDDED_DISPLAY`.
   */
   template <typename T>
   void displaySilhouette(const vpImage<T> &I, const vpRBFeatureTrackerInput &frame)
   {
-    if (shouldRenderSilhouette()) {
-      const vpImage<unsigned char> &Isilhouette = frame.renders.isSilhouette;
-      const vpRect bb = m_renderer.getBoundingBox();
-      for (unsigned int r = std::max(bb.getTop(), 0.); (r < bb.getBottom()) &&(r < I.getRows()); ++r) {
-        for (unsigned int c = std::max(bb.getLeft(), 0.); (c < bb.getRight()) && (c < I.getCols()); ++c) {
-          if (Isilhouette[r][c] != 0) {
-            vpDisplay::displayPoint(I, vpImagePoint(r, c), vpColor::green);
-          }
-        }
-      }
-    }
+    vpRBTrackerDisplay::displaySilhouette(I, *this, frame);
   }
+#endif
 
   /**
    * \brief Converts from pixelwise object silhouette representation to an actionable list of silhouette points.

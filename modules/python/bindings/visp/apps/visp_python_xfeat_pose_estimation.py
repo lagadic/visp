@@ -11,7 +11,7 @@ from visp.core import CameraParameters, ImageGray, ImageRGBa, ImageConvert, Imag
 from visp.core import Display, Color, HomogeneousMatrix, MouseButton
 from visp.ar import Panda3DGeometryRenderer, Panda3DRendererSet, Panda3DRenderParameters
 from visp.rbt import Panda3DDepthCannyFilter
-from visp.rbt import RBTracker
+from visp.rbt import RBTracker, RBTrackerDisplay
 from visp.python.rbt import PythonRBExtensions
 from visp.python.rbt.xfeat import XFeatViewPointPoseEstimator, XFeatBackend
 from visp.python.display_utils import get_display
@@ -160,7 +160,7 @@ def tracker_click_init_loop(frames, tracker: RBTracker, init_path: Path, display
     clicked = Display.getClick(display_frames.I_disp, blocking=False)
 
     if clicked:
-      tracker.initClick(display_frames.I_disp, str(init_path), True)
+      RBTrackerDisplay.initClick(display_frames.I_disp, tracker, str(init_path), True)
       break
 
 def learn_loop(args, tracker: RBTracker, frame_source: RealSenseSource, pose_estimator: XFeatViewPointPoseEstimator):
@@ -184,7 +184,7 @@ def learn_loop(args, tracker: RBTracker, frame_source: RealSenseSource, pose_est
     tracker.getPose(cMo)
 
     display_frames.display(frame.I, frame.IRGB, frame.I_depth)
-    tracker.display(display_frames.I_disp, display_frames.rgb_disp, display_frames.depth_disp)
+    RBTrackerDisplay.display(display_frames.I_disp, display_frames.rgb_disp, display_frames.depth_disp, tracker)
 
     Display.displayText(display_frames.I_disp, 10, 10, 'Left click to record a viewpoint', Color.red)
     Display.displayText(display_frames.I_disp, 10 + line_height, 10, 'Right click to stop', Color.red)

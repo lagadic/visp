@@ -45,7 +45,7 @@ faulthandler.enable()
 from visp.core import XmlParserCamera, CameraParameters, ColVector, HomogeneousMatrix, Display, ImageConvert
 from visp.core import ImageGray, ImageUInt16
 from visp.io import ImageIo
-from visp.mbt import MbGenericTracker, MbTracker
+from visp.mbt import MbGenericTracker, MbTracker, MbTrackerDisplay
 from visp.python.display_utils import get_display
 from visp.core import Color
 from visp.core import PixelMeterConversion
@@ -194,7 +194,6 @@ if __name__ == '__main__':
   cam_depth = parse_camera_file(exp_config, False) if not args.disable_depth else None
 
   tracker.setCameraParameters(*((cam_color,) if args.disable_depth else (cam_color, cam_depth)))
-  tracker.setDisplayFeatures(True)
 
   print('Color intrinsics:', cam_color)
   print('Depth intrinsics:', cam_depth)
@@ -220,7 +219,7 @@ if __name__ == '__main__':
   if args.init_ground_truth:
     tracker.initFromPose(I, frame_data.cMo_ground_truth)
   else:
-    tracker.initClick(I, str(mbt_model.init_file))
+    MbTrackerDisplay.initClick(I, tracker, str(mbt_model.init_file))
 
   start_time =  time.time()
   for frame_data in data_generator:
@@ -245,7 +244,8 @@ if __name__ == '__main__':
     tracker.getPose(cMo)
 
     Display.displayFrame(I, cMo, cam_color, 0.05, Color.none, 2)
-    tracker.display(I, cMo, cam_color, Color.red, 2)
+    MbTrackerDisplay.displayFeatures(I, tracker)
+    MbTrackerDisplay.display(I, tracker, cMo, cam_color, Color.red, 2)
     Display.flush(I)
     if not args.disable_depth:
       Display.flush(I_depth)
