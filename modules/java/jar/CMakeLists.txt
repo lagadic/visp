@@ -85,8 +85,8 @@ install(FILES ${VISP_JAR_FILE} OPTIONAL DESTINATION ${VISP_JAR_INSTALL_PATH} COM
 
 add_dependencies(${the_module} ${the_module}_jar)
 
-if(BUILD_DOCS)
-  if(OPENCV_JAVA_SDK_BUILD_TYPE STREQUAL "ANT")
+if(BUILD_JAVA_DOC)
+  if(VISP_JAVA_SDK_BUILD_TYPE STREQUAL "ANT")
     add_custom_command(OUTPUT "${VISP_DEPHELPER}/${the_module}doc"
       COMMAND ${ANT_EXECUTABLE} -noinput -k javadoc
       COMMAND ${CMAKE_COMMAND} -E touch "${VISP_DEPHELPER}/${the_module}doc"
@@ -94,42 +94,39 @@ if(BUILD_DOCS)
       DEPENDS ${depends}
       COMMENT "Generating Javadoc"
     )
-    add_custom_target(${the_module}doc DEPENDS "${VISP_DEPHELPER}/${the_module}doc")
-
-    install(DIRECTORY ${VISP_BINARY_DIR}/doc/doxygen/html/javadoc
-      DESTINATION "${VISP_DOC_INSTALL_PATH}/html"
-      COMPONENT "docs" OPTIONAL
-      ${compatible_MESSAGE_NEVER}
-    )
-  elseif(OPENCV_JAVA_SDK_BUILD_TYPE STREQUAL "JAVA")
-    set(Java_JAVADOC_EXECUTABLE ${Java_JAVADOC_EXECUTABLE} -encoding utf-8)
-
-    # create_javadoc produces target ${_target}_javadoc
-    create_javadoc(${the_module}
-      FILES "@${VISP_JAVA_DIR}/java_sources"
-      SOURCEPATH "${VISP_JAVA_DIR}/java"
-      INSTALLPATH "${VISP_JAVADOC_DESTINATION}"
-      WINDOWTITLE "ViSP ${VISP_VERSION} Java documentation"
-      DOCTITLE "ViSP Java documentation (${VISP_VERSION})"
-      VERSION TRUE
-    )
-    add_dependencies(${the_module}_javadoc ${the_module}_jar_sources)
-    add_custom_target(${the_module}doc DEPENDS ${the_module}_javadoc)
-
-    install(DIRECTORY ${VISP_BINARY_DIR}/doc/doxygen/html/javadoc/${the_module}/
-      DESTINATION "${VISP_DOC_INSTALL_PATH}/html/javadoc"
-      COMPONENT "docs" OPTIONAL
-      ${compatible_MESSAGE_NEVER}
+  elseif(VISP_JAVA_SDK_BUILD_TYPE STREQUAL "JAVA")
+    # create_javadoc() is not used since it adds the documentation to the "all" target with a mandatory install rule
+    add_custom_command(OUTPUT "${VISP_DEPHELPER}/${the_module}doc"
+      COMMAND ${Java_JAVADOC_EXECUTABLE} -encoding utf-8 -version
+        -d "${VISP_BINARY_DIR}/doc/html/javadoc"
+        -sourcepath "${VISP_JAVA_DIR}/java"
+        -windowtitle "ViSP ${VISP_VERSION} Java documentation"
+        -doctitle "ViSP Java documentation (${VISP_VERSION})"
+        "@${VISP_JAVA_DIR}/java_sources"
+      COMMAND ${CMAKE_COMMAND} -E touch "${VISP_DEPHELPER}/${the_module}doc"
+      DEPENDS ${depends} ${the_module}_jar_sources
+      COMMENT "Generating Javadoc"
+      VERBATIM
     )
   else()
     vp_assert(0)
   endif()
 
-  set(CMAKE_DOXYGEN_JAVADOC_NODE
-    "<tab type=\"user\" url=\"./javadoc/index.html\" title=\"Java documentation\"/>"
-    CACHE INTERNAL "Link to the Java documentation") # set to the cache to make it global
+  add_custom_target(${the_module}doc DEPENDS "${VISP_DEPHELPER}/${the_module}doc")
+
   add_custom_target(doxygen_javadoc DEPENDS ${the_module}doc)
-  add_dependencies(visp_docs ${the_module}doc)  # TODO: Do check whether visp needs/has such docs. Dont copy blindly
-else()
-  unset(CMAKE_DOXYGEN_JAVADOC_NODE CACHE)
+  if(TARGET visp_doc) # only available when doxygen is found
+    add_dependencies(visp_doc ${the_module}doc)
+    add_dependencies(html-doc ${the_module}doc)
+
+    # Add a tab with a link to the Java documentation in the C++ documentation
+    file(READ "${DOXY_LAYOUT}" __layout)
+    string(REPLACE
+      "</navindex>"
+      "  <tab type=\"user\" visible=\"yes\" url=\"./javadoc/index.html\" title=\"Java documentation\"/>\n  </navindex>"
+      __layout
+      "${__layout}"
+    )
+    file(WRITE "${DOXY_LAYOUT}" "${__layout}")
+  endif()
 endif()

@@ -65,6 +65,11 @@ if(DOXYGEN_FOUND)
   )
   file(WRITE ${DOXY_HEADER_FINAL} "${DOXY_HEADER_CONTENT}")
 
+  # 3. Dump the default layout; the java module adds a tab to it when BUILD_JAVA_DOC is ON
+  execute_process(
+    COMMAND ${DOXYGEN_EXECUTABLE} -l ${DOXY_LAYOUT}
+  )
+
   add_custom_target(html-doc
     COMMAND "${DOXYGEN_EXECUTABLE}" "${VISP_DOC_DIR}/config-doxygen"
     DEPENDS "${VISP_DOC_DIR}/config-doxygen"
@@ -94,6 +99,35 @@ if(DOXYGEN_FOUND)
     set_target_properties(visp_doc_xml PROPERTIES FOLDER "extra")
     set_target_properties(html-doc PROPERTIES FOLDER "extra")
   endif()
+endif()
+
+# ----------------------------------------------------------------------------
+# Documentation installation targets, for "make install_doc" and "make uninstall_doc"
+# Install the C++, Java and Python documentation already generated with "make visp_doc", "make visp_javadoc" and
+# "make visp_python_bindings_doc". The Java documentation is in a subfolder of the C++ one.
+# EXCLUDE_FROM_ALL: the documentation is not installed by "make install"
+# ----------------------------------------------------------------------------
+install(CODE "if(NOT EXISTS \"${VISP_DOC_DIR}/html\" AND NOT EXISTS \"${VISP_DOC_DIR}/python\")
+    message(FATAL_ERROR \"Documentation not found in ${VISP_DOC_DIR}. Build first visp_doc, visp_javadoc or visp_python_bindings_doc target.\")
+  endif()"
+  COMPONENT doc EXCLUDE_FROM_ALL
+)
+install(DIRECTORY "${VISP_DOC_DIR}/html" "${VISP_DOC_DIR}/python"
+  DESTINATION "${VISP_DOC_INSTALL_PATH}"
+  COMPONENT doc EXCLUDE_FROM_ALL
+  OPTIONAL
+  MESSAGE_NEVER
+)
+add_custom_target(install_doc
+  COMMAND ${CMAKE_COMMAND} -DCMAKE_INSTALL_COMPONENT=doc -P "${CMAKE_BINARY_DIR}/cmake_install.cmake"
+  COMMENT "Installing documentation in ${CMAKE_INSTALL_PREFIX}/${VISP_DOC_INSTALL_PATH}"
+)
+# "make uninstall" doesn't remove the documentation that has its own manifest
+add_custom_target(uninstall_doc
+  COMMAND ${CMAKE_COMMAND} "-DINSTALL_MANIFEST=${CMAKE_BINARY_DIR}/install_manifest_doc.txt" -P "${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake"
+)
+if(ENABLE_SOLUTION_FOLDERS)
+  set_target_properties(install_doc uninstall_doc PROPERTIES FOLDER "extra")
 endif()
 
 # ----------------------------------------------------------------------------

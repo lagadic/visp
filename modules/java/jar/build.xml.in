@@ -32,7 +32,7 @@
     <javadoc
       packagenames="org.visp.*"
       sourcepath="java"
-      destdir="@VISP_BINARY_DIR@/doc/doxygen/html/javadoc"
+      destdir="@VISP_BINARY_DIR@/doc/html/javadoc"
       Windowtitle="ViSP @VISP_VERSION@ Java documentation"
       Doctitle="ViSP Java documentation (@VISP_VERSION@)"
       bottom="Generated on ${timestamp} / ViSP @VISP_VCSVERSION@"
