@@ -126,7 +126,16 @@ macro(vp_find_pcl pcl_libraries pcl_deps_include_dirs pcl_deps_libraries pcl_dep
   if(Eigen3_VERSION)
     set(Eigen3_VERSION_BACKUP ${Eigen3_VERSION})
   endif()
-  find_package(VTK QUIET)
+  # With CMake 3.30+, vtk-config.cmake may call find_package(Boost), which leads to a warning when policy CMP0167 is
+  # not set. Since vtk-config.cmake resets the policies with cmake_policy(VERSION), cmake_policy(SET CMP0167 NEW) has no
+  # effect here. We need to modify the default value of the policy, unless already set by the user.
+  if(POLICY CMP0167 AND NOT DEFINED CMAKE_POLICY_DEFAULT_CMP0167)
+    set(CMAKE_POLICY_DEFAULT_CMP0167 NEW) # Use BoostConfig.cmake rather than the removed FindBoost module
+    find_package(VTK QUIET)
+    unset(CMAKE_POLICY_DEFAULT_CMP0167)
+  else()
+    find_package(VTK QUIET)
+  endif()
   if(Eigen3_VERSION_BACKUP)
     set(Eigen3_VERSION ${Eigen3_VERSION_BACKUP})
   endif()
