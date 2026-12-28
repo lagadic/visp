@@ -75,7 +75,13 @@ else()
 endif()
 
 
-install(FILES ${VISP_JAR_FILE} OPTIONAL DESTINATION ${VISP_JAR_INSTALL_PATH} COMPONENT java)
+# With ANT the jar is only a byproduct of the ${the_module}_jar target. CMake >= 4.5 needs to know which target
+# produces it to prepare the installation
+set(__jar_build_depends "")
+if(NOT CMAKE_VERSION VERSION_LESS "4.5")
+  set(__jar_build_depends BUILD_DEPENDS ${the_module}_jar)
+endif()
+install(FILES ${VISP_JAR_FILE} OPTIONAL DESTINATION ${VISP_JAR_INSTALL_PATH} COMPONENT java ${__jar_build_depends})
 
 add_dependencies(${the_module} ${the_module}_jar)
 
