@@ -73,7 +73,7 @@ ViSP 3.7.1 (current version)
     . New BUILD_JAVA_DOC CMake option (ON by default when dependencies are found) to generate the java
       documentation with visp_javadoc target. A link is also added in the C++ documentation
     . ViSP java module can now be built without ant when a JDK is available
-    . New install_doc and uninstall_doc targets to install or remove the C++ and java documentation in
+    . New install_doc and uninstall_doc targets to install or remove the C++, java and python documentation in
       share/doc/visp-<version>
   - Applications
     . Camera intrinsic calibration app: visp-calibrate-camera.cpp
