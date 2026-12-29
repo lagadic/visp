@@ -1,3 +1,5 @@
+:orphan:
+
 .. _code-detection-apriltag:
 
 tutorial-detection-apriltag.py

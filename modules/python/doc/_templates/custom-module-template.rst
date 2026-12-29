@@ -1,3 +1,7 @@
+{#- A class imported in a package can hide the submodule with the same name, e.g. visp.python.rbt.PythonRBExtensions -#}
+{% if objtype == 'class' %}
+{%- include 'custom-class-template.rst' %}
+{% else %}
 {{ objname | escape | underline}}
 
 .. automodule:: {{ fullname }}
@@ -63,3 +67,4 @@
 {%- endfor %}
 {% endif %}
 {% endblock %}
+{% endif %}

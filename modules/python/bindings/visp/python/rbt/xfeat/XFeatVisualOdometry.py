@@ -60,6 +60,7 @@ class XFeatVisualOdometry(RBVisualOdometry):
   This implementation requires an RGB-D camera to compute the actual 3D positions of newly detected keypoints.
 
   The parameters are the following:
+
   - "numPoints" Number of points to store in the map
   - "reprojectionThreshold": Distance (in pixels) between observed keypoints and model keypoints above which a map point is considered an outlier and is removed.
   - "minDistNewPoint": Minimum distance (in meters) that a new keypoints should have to all other keypoints to be added to the map. This can help ensure that there is no overlapping keypoints in a region.
@@ -73,21 +74,24 @@ class XFeatVisualOdometry(RBVisualOdometry):
 
 
   An example JSON representation of the available settings is:
-  {
-    "type": "xfeat",
-    "numPoints": 8192,
-    "reprojectionThreshold": 10.0,
-    "minDistNewPoint": 0.0,
-    "maxDepthErrorVisible": 0.02,
 
-    "maxDepthErrorCandidate": 0.0,
+  .. code-block:: json
 
-    "gain": 0.5,
-    "maxNumIters": 10,
-    "muInit": 0.0,
-    "muIterFactor": 0.0,
-    "minImprovementFactor": 0.001
-  }
+    {
+      "type": "xfeat",
+      "numPoints": 8192,
+      "reprojectionThreshold": 10.0,
+      "minDistNewPoint": 0.0,
+      "maxDepthErrorVisible": 0.02,
+
+      "maxDepthErrorCandidate": 0.0,
+
+      "gain": 0.5,
+      "maxNumIters": 10,
+      "muInit": 0.0,
+      "muIterFactor": 0.0,
+      "minImprovementFactor": 0.001
+    }
   """
 
   class DisplayType(Enum):

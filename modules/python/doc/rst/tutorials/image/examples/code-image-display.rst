@@ -1,3 +1,5 @@
+:orphan:
+
 .. _code-image-display:
 
 tutorial-image-display.py

@@ -377,22 +377,22 @@ texinfo_documents = [
 # Example configuration for intersphinx: refer to the Python standard library.
 intersphinx_mapping = {"python": ("https://docs.python.org/", None)}
 
-from sphinx.util.logging import WarningLogRecordTranslator, WarningStreamHandler
+import importlib.util
+import logging
+import re
+from sphinx.util.logging import WarningStreamHandler
 
 # Filter warning about Parameter names not matching function signature
 # This is somethiing that is due to pybind overloads, so we cannot do anything about it
-class FilterPybindArgWarnings(WarningLogRecordTranslator):
+class FilterPybindArgWarnings(logging.Filter):
   def filter(self, record):
-    if 'Parameter name' in record.msg and 'does not match any of the parameters' in record.msg:
-      return False
-    return super(FilterPybindArgWarnings, self).filter(record)
+    msg = str(record.msg)
+    return not ('Parameter name' in msg and 'does not match any of the parameters' in msg)
 
 # Filter warning about duplicate objects
-class FilterNoIndexWarnings(WarningLogRecordTranslator):
+class FilterNoIndexWarnings(logging.Filter):
   def filter(self, record):
-    if 'use :no-index: for' in record.msg:
-      return False
-    return super(FilterNoIndexWarnings, self).filter(record)
+    return 'use :no-index: for' not in str(record.msg)
 
 
 object_description_options = [
@@ -423,13 +423,24 @@ def autodoc_skip_member(app, what, name, obj, skip, options):
   # return True if (skip or exclude) else None  # Can interfere with subsequent skip functions.
   return True if exclude else skip
 
+# Optional dependencies of the Python specific modules, mocked when missing to be able to document these modules
+autodoc_mock_imports = [m for m in ['torch'] if importlib.util.find_spec(m) is None]
+
+# Pybind lists the signatures of the overloaded functions in the docstring, for example "1. resize(self, recopy_: bool)".
+# Escape names ending with an underscore, that are otherwise considered as references
+def escape_overload_signatures(app, what, name, obj, options, lines):
+  for i, line in enumerate(lines):
+    if re.match(r'\s*\d+\. \w+\(', line):
+      lines[i] = re.sub(r'(?<=[A-Za-z0-9])_(?!\w)', r'\\_', line)
+
 def setup(app):
-  import logging
   from sphinx.util.logging import NAMESPACE
   logger = logging.getLogger(NAMESPACE)
   for handler in logger.handlers:
     if isinstance(handler, WarningStreamHandler):
-      handler.addFilter(FilterPybindArgWarnings(app))
-      handler.addFilter(FilterNoIndexWarnings(app))
+      # Should be before Sphinx filters, otherwise the filtered warnings are counted in the build summary
+      handler.filters.insert(0, FilterPybindArgWarnings())
+      handler.filters.insert(0, FilterNoIndexWarnings())
 
   app.connect('autodoc-skip-member', autodoc_skip_member)
+  app.connect('autodoc-process-docstring', escape_overload_signatures)

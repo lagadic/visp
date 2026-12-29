@@ -83,7 +83,7 @@ Convert a set of 2D pixel coordinates to normalized coordinates.
 :raises RuntimeError: If us and vs do not have the same dimensions and shape.
 
 :return: A tuple containing the x and y normalized coordinates of the input pixels.
-Both arrays have the same shape as xs and ys.
+  Both arrays have the same shape as xs and ys.
 
 Example usage:
 
@@ -149,7 +149,7 @@ Convert a set of 2D normalized coordinates to pixel coordinates.
 :raises RuntimeError: If xs and ys do not have the same dimensions and shape.
 
 :return: A tuple containing the u,v pixel coordinate arrays of the input normalized coordinates.
-Both arrays have the same shape as xs and ys.
+  Both arrays have the same shape as xs and ys.
 
 Example usage:
 

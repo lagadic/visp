@@ -1,3 +1,5 @@
+:orphan:
+
 .. _code-camera-realsense-dual-view:
 
 tutorial-camera-realsense-dual-view.py

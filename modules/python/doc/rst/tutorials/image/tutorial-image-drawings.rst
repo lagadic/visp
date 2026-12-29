@@ -28,14 +28,16 @@ tutorial.
 You will also need the ``matplotlib`` Python package to run the example.
 
 - Install it with `pip`:
-.. code-block:: bash
 
-  pip install matplotlib
+  .. code-block:: bash
+
+    pip install matplotlib
 
 - or with `conda`:
-.. code-block:: bash
 
-  conda install matplotlib
+  .. code-block:: bash
+
+    conda install matplotlib
 
 Draw a shape in an image
 ========================
@@ -134,7 +136,7 @@ You can generate this figure yourself with this :ref:`example <code-image-drawin
   python3 $VISP_WS/visp/modules/python/examples/image/tutorial-image-drawings-display.py
 
 Draw Other shapes
-------------
+-----------------
 
 :py:class:`~visp.core.ImageDraw` provides methods for drawing several other
 basic shapes.

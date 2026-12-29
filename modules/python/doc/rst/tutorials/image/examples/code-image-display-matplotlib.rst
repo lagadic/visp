@@ -1,3 +1,5 @@
+:orphan:
+
 .. _code-image-display-matplotlib:
 
 tutorial-image-display-matplotlib.py
