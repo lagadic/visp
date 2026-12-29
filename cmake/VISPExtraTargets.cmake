@@ -72,10 +72,12 @@ if(DOXYGEN_FOUND)
 
   add_custom_target(html-doc
     COMMAND "${DOXYGEN_EXECUTABLE}" "${VISP_DOC_DIR}/config-doxygen"
+    COMMAND ${CMAKE_COMMAND} "-DVISP_DOC_DIR=${VISP_DOC_DIR}" -P "${VISP_SOURCE_DIR}/cmake/VISPLinkPythonDoc.cmake"
     DEPENDS "${VISP_DOC_DIR}/config-doxygen"
   ) # for compat with previous versions
   add_custom_target(visp_doc
     COMMAND "${DOXYGEN_EXECUTABLE}" "${VISP_DOC_DIR}/config-doxygen"
+    COMMAND ${CMAKE_COMMAND} "-DVISP_DOC_DIR=${VISP_DOC_DIR}" -P "${VISP_SOURCE_DIR}/cmake/VISPLinkPythonDoc.cmake"
     DEPENDS "${VISP_DOC_DIR}/config-doxygen"
   )
   add_custom_target(visp_doc_xml
