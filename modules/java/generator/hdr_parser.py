@@ -460,7 +460,7 @@ class CppHeaderParser(object):
                     return []  # class method typedef
                 elif bool(re.match("[A-Z_]+", decl_start)):
                     return []  # it seems to be a macro instantiation
-                elif "__declspec" == decl_start:
+                elif decl_start.endswith("__declspec"):  # e.g. "const __declspec(selectany) ..."
                     return []
                 elif bool(re.match(r"\w+\s+\(\*\w+\)\[\d+\]", decl_str)):
                     return []  # exotic - dynamic 2d array
