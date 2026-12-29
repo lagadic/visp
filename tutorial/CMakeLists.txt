@@ -51,7 +51,6 @@ visp_add_subdirectory(misc/npz                             REQUIRED_DEPS visp_co
 visp_add_subdirectory(munkres                              REQUIRED_DEPS visp_core visp_gui)
 visp_add_subdirectory(particle-filter                      REQUIRED_DEPS visp_core visp_io visp_gui visp_vision)
 visp_add_subdirectory(particle-filter-curve-fitting        REQUIRED_DEPS visp_core visp_io visp_gui)
-visp_add_subdirectory(qp                                   REQUIRED_DEPS visp_core visp_gui visp_robot)
 visp_add_subdirectory(robot/flir-ptu                       REQUIRED_DEPS visp_core visp_robot visp_sensor visp_vision visp_gui visp_vs visp_visual_features visp_detection)
 visp_add_subdirectory(robot/pioneer                        REQUIRED_DEPS visp_core visp_robot visp_vs visp_gui)
 visp_add_subdirectory(robot/mbot/raspberry/visp            REQUIRED_DEPS visp_core visp_detection visp_io visp_gui visp_sensor visp_vs)
@@ -75,3 +74,4 @@ visp_add_subdirectory(tracking/template-tracker            REQUIRED_DEPS visp_co
 visp_add_subdirectory(tracking/moving-edges                REQUIRED_DEPS visp_core visp_me visp_io visp_gui visp_sensor)
 visp_add_subdirectory(tracking/dnn                         REQUIRED_DEPS visp_core visp_detection visp_dnn_tracker visp_io visp_gui visp_sensor)
 visp_add_subdirectory(visual-servo/ibvs                    REQUIRED_DEPS visp_core visp_robot visp_vs visp_blob visp_vision visp_io visp_gui visp_ar)
+visp_add_subdirectory(visual-servo/qp                      REQUIRED_DEPS visp_core visp_gui visp_robot)
