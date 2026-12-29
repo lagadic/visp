@@ -33,10 +33,15 @@
 #
 #############################################################################
 
-if(NOT EXISTS "@CMAKE_CURRENT_BINARY_DIR@/install_manifest.txt")
+# List of the files to uninstall, could be set with -DINSTALL_MANIFEST=<file>
+if(NOT INSTALL_MANIFEST)
+  set(INSTALL_MANIFEST "@CMAKE_CURRENT_BINARY_DIR@/install_manifest.txt")
+endif()
+
+if(NOT EXISTS "${INSTALL_MANIFEST}")
   message("There is no files to uninstall")
-else(NOT EXISTS "@CMAKE_CURRENT_BINARY_DIR@/install_manifest.txt")
-  file(READ "@CMAKE_CURRENT_BINARY_DIR@/install_manifest.txt" files)
+else()
+  file(READ "${INSTALL_MANIFEST}" files)
   string(REGEX REPLACE "\n" ";" files "${files}")
   foreach(file ${files})
     message(STATUS "Uninstalling \"${file}\"")

@@ -61,9 +61,14 @@ except ImportError:
 # This also registers the C++ namespaces that are exposed as Python submodules (e.g. visp.core.ImageFilter)
 def _register_submodules(module_name, module_dict):
   from types import ModuleType
+  from importlib.machinery import ModuleSpec
   for k, v in list(module_dict.items()):
     if isinstance(v, ModuleType) and v.__name__.startswith('visp._visp.') and f'{module_name}.{k}' not in sys.modules:
       sys.modules[f'{module_name}.{k}'] = v
+      # pybind11 submodules have no __spec__. Since Python 3.15, it is required to format import errors like the one
+      # raised by "import visp.core.UnknownName", otherwise a TypeError is raised (e.g. when building the doc with Sphinx)
+      if getattr(v, '__spec__', None) is None:
+        v.__spec__ = ModuleSpec(v.__name__, None)
       _register_submodules(f'{module_name}.{k}', v.__dict__)
 
 _register_submodules(__name__, cpp_extension_dict)

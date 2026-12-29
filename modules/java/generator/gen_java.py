@@ -37,6 +37,11 @@ module_jn_code = None
 # the list is loaded from misc/java/gen_dict.json defined for the module and its dependencies
 class_ignore_list = []
 
+# Macro that has to be defined in vpConfig.h to have the C++ class available. The key is the java class name
+class_guards = {
+    "VpDetectorAprilTag": "VISP_HAVE_APRILTAG",
+}
+
 # list of constant names, which should be skipped by wrapper generator
 # ignored constants can be defined using regular expressions
 const_ignore_list = []
@@ -611,7 +616,13 @@ class JavaWrapperGenerator(object):
             self.gen_class(ci)
             classJavaCode = ci.generateJavaCode(self.module, self.Module)
             self.save("%s/%s/%s.java" % (output_java_path, module, ci.jname), classJavaCode)
-            moduleCppCode.write(ci.generateCppCode())
+            # Classes that depend on an optional 3rd party are not declared when it is missing
+            if ci.name in class_guards:
+                moduleCppCode.write('\n#if defined(%s)\n' % class_guards[ci.name])
+                moduleCppCode.write(ci.generateCppCode())
+                moduleCppCode.write('\n#endif // %s\n' % class_guards[ci.name])
+            else:
+                moduleCppCode.write(ci.generateCppCode())
             ci.cleanupCodeStreams()
         cpp_file = os.path.abspath(os.path.join(output_jni_path, module + ".inl.hpp"))
         self.cpp_files.append(cpp_file)
