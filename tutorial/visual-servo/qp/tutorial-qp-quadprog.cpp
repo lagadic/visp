@@ -515,7 +515,8 @@ int main(int argc, const char **argv)
     double current_manipulability = -1.;
     int converged = 0;
     const double tol = 1e-6;
-    while ((squared_error > 2e-6) && (!clicked)) {
+    const double squared_error_threshold = 1e-8;
+    while ((squared_error > squared_error_threshold) && (!clicked)) {
       ++iter;
       double t_start = vpTime::measureTimeMs();
       //! [Updating state]
@@ -604,10 +605,12 @@ int main(int argc, const char **argv)
       //! [Manipulability constraint]
       unsigned int row = 0;
       if (opt_use_manipulability) {
-        C.insert(grad_manip.transpose(), row, 0);
+        // m(q) + dt * grad_m * q_dot + dt * s_manip >= m_thresh
+        // <=> -grad_m * q_dot - s_manip <= (m(q) - m_thresh) / dt
+        C.insert(-grad_manip, row, 0);
         C[row][s_manip_idx] = -1.;
         current_manipulability = manip_cpter.manipulability(q);
-        d[row] = current_manipulability - manip_thresh;
+        d[row] = (current_manipulability - manip_thresh) / dt;
         row++;
 
         C[row][s_manip_idx] = -1.;
@@ -630,28 +633,34 @@ int main(int argc, const char **argv)
           double cur_u, cur_v;
           vpMeterPixelConversion::convertPoint(cam, cur_x, cur_y, cur_u, cur_v);
 
-          // u_max constraint: J_u*q_dot - s_fov <= (u_max - cur_u) / dt
-          C.insert(vpMatrix(Jtask.getRow(2U*i)), row, 0);
+          // Jtask is expressed in normalized coordinates (x, y), whereas the limits are in pixels.
+          // Since u = u0 + px * x and v = v0 + py * y, the distances to the limits are divided by px and py.
+          // Working in normalized coordinates also keeps the QP well scaled for the solver.
+          const vpMatrix J_x(Jtask.getRow(2U*i));
+          const vpMatrix J_y(Jtask.getRow(2U*i + 1U));
+
+          // u_max constraint: J_x*q_dot - s_fov <= (u_max - cur_u) / (px * dt)
+          C.insert(J_x, row, 0);
           C[row][s_fov_idx] = -1.;
-          d[row] = (u_max - cur_u) / dt;
+          d[row] = (u_max - cur_u) / (cam.get_px() * dt);
           row++;
 
-          // u_min constraint: -J_u*q_dot - s_fov <= (cur_u - u_min) / dt
-          C.insert(-vpMatrix(Jtask.getRow(2U*i)), row, 0);
+          // u_min constraint: -J_x*q_dot - s_fov <= (cur_u - u_min) / (px * dt)
+          C.insert(-J_x, row, 0);
           C[row][s_fov_idx] = -1.;
-          d[row] = (cur_u - u_min) / dt;
+          d[row] = (cur_u - u_min) / (cam.get_px() * dt);
           row++;
 
-          // v_max constraint: J_v*q_dot - s_fov <= (v_max - cur_v) / dt
-          C.insert(vpMatrix(Jtask.getRow(2U*i + 1U)), row, 0);
+          // v_max constraint: J_y*q_dot - s_fov <= (v_max - cur_v) / (py * dt)
+          C.insert(J_y, row, 0);
           C[row][s_fov_idx] = -1.;
-          d[row] = (v_max - cur_v) / dt;
+          d[row] = (v_max - cur_v) / (cam.get_py() * dt);
           row++;
 
-          // v_min constraint: -J_v*q_dot - s_fov <= (cur_v - v_min) / dt
-          C.insert(-vpMatrix(Jtask.getRow(2U*i + 1U)), row, 0);
+          // v_min constraint: -J_y*q_dot - s_fov <= (cur_v - v_min) / (py * dt)
+          C.insert(-J_y, row, 0);
           C[row][s_fov_idx] = -1.;
-          d[row] = (cur_v - v_min) / dt;
+          d[row] = (cur_v - v_min) / (cam.get_py() * dt);
           row++;
         }
         // s_fov >= 0  =>  -s_fov <= 0

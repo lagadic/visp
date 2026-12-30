@@ -49,8 +49,7 @@
 #include <visp3/core/vpConfig.h>
 #include <visp3/core/vpDebug.h>
 
-#if defined(VISP_HAVE_THREADS) && defined(VISP_HAVE_DISPLAY) \
-  && (defined(VISP_HAVE_LAPACK) || defined(VISP_HAVE_EIGEN3) || defined(VISP_HAVE_OPENCV))
+#if defined(VISP_HAVE_THREADS) && defined(VISP_HAVE_DISPLAY) && defined(VISP_HAVE_EIGEN3)
 
 #include <ctime>
 #include <stdio.h>
@@ -79,7 +78,6 @@
 #include <pinocchio/algorithm/kinematics.hpp>
 #include <pinocchio/algorithm/frames.hpp>
 #include <pinocchio/algorithm/jacobian.hpp>
-#include <pinocchio/spatial/explog.hpp>
 
 #include <chrono>
 #include <iostream>
@@ -279,7 +277,7 @@ int main(int argc, const char **argv)
     bool opt_verbose = false;
     std::string opt_urdf_path = vpIoTools::createFilePath("urdf", "viper850_sim.urdf");
     std::string effector_frame_name = std::string("tool");
-    double opt_gain = 1.;
+    double opt_gain = 10.;
 
     // Read the command line options
     if (getOptions(argc, argv, opt_click_allowed, opt_display, opt_urdf_path, opt_use_manipulability, opt_use_fov, opt_use_limits, opt_gain, opt_verbose) == false) {
@@ -468,7 +466,7 @@ int main(int argc, const char **argv)
     // generate a QP problem
     Manipulability manip_cpter(model, effector_fid);
     const double weight_slack_manip = 1e3; // Heavy penalty for breaking the soft manipulability constraint (slack)
-    const double cost_manipulability = 5e-3;  // Weight for smooth null-space posture projection
+    const double cost_manipulability = 5e-6;  // Weight for smooth null-space posture projection. Keep it small: it biases the visual task when there is no null-space
     const double manip_beta = 0.05; // Step sizing for manipulability optimization step
     const double manip_thresh = manip_cpter.manipulability(q0) / 2.;  // Safety threshold floor for manipulability
     const double fov_margin = 20.0; // pixels
@@ -504,6 +502,7 @@ int main(int argc, const char **argv)
 
     // load PROXQP solver with dense backend
     proxsuite::proxqp::dense::QP<double> qp(dim, n_eq, n_in, opt_use_limits);
+    qp.settings.eps_abs = 1e-9; // The default value (1e-5) is too coarse to reach a small visual error
 
     // Slack indices
     int s_manip_idx = opt_use_manipulability ? nu : -1;
@@ -517,7 +516,8 @@ int main(int argc, const char **argv)
     bool clicked = false;
     VectorXs q_eigen(nq);
     // loop
-    while ((squared_error > 2e-6) && (!clicked)) {
+    const double squared_error_threshold = 1e-8;
+    while ((squared_error > squared_error_threshold) && (!clicked)) {
       ++iter;
       double t_start = vpTime::measureTimeMs();
       vpColVector q, qdot;
@@ -575,7 +575,6 @@ int main(int argc, const char **argv)
       if (opt_use_fov) {
         qp_model.H(s_fov_idx, s_fov_idx) = weight_slack_fov;
       }
-      qp_model.H *= 2.;
 
       MatrixXs g_visual(nu, 1);
       visp::visp2eigen(task.lambda.getLastValue() * JtaskT * e, g_visual);
@@ -586,7 +585,7 @@ int main(int argc, const char **argv)
       if (opt_use_manipulability) {
         visp::visp2eigen(q, q_eigen);
         MatrixXs grad_manip = manip_cpter.gradient(q_eigen);
-        qp_model.g.block(0, 0, nu, 1) -= cost_manipulability * manip_beta * grad_manip;
+        qp_model.g.block(0, 0, nu, 1) -= cost_manipulability * manip_beta * grad_manip.transpose();
       }
 
       // update C and u
@@ -596,10 +595,12 @@ int main(int argc, const char **argv)
 
       if (opt_use_manipulability) {
         MatrixXs grad_manip = manip_cpter.gradient(q_eigen);
-        qp_model.C.block(row, 0, 1, nu) = grad_manip.transpose();
+        // m(q) + dt * grad_m * q_dot + dt * s_manip >= m_thresh
+        // <=> -grad_m * q_dot - s_manip <= (m(q) - m_thresh) / dt
+        qp_model.C.block(row, 0, 1, nu) = -grad_manip;
         qp_model.C(row, s_manip_idx) = -1.;
         current_manipulability = manip_cpter.manipulability(q_eigen);
-        qp_model.u(row) = current_manipulability - manip_thresh;
+        qp_model.u(row) = (current_manipulability - manip_thresh) / dt;
         row++;
 
         qp_model.C(row, s_manip_idx) = -1.;
@@ -623,28 +624,32 @@ int main(int argc, const char **argv)
           double cur_u, cur_v;
           vpMeterPixelConversion::convertPoint(cam, cur_x, cur_y, cur_u, cur_v);
 
-          // u_max constraint: J_u*q_dot - s_fov <= (u_max - cur_u) / dt
+          // Jtask is expressed in normalized coordinates (x, y), whereas the limits are in pixels.
+          // Since u = u0 + px * x and v = v0 + py * y, the distances to the limits are divided by px and py.
+          // Working in normalized coordinates also keeps the QP well scaled for the solver.
+
+          // u_max constraint: J_x*q_dot - s_fov <= (u_max - cur_u) / (px * dt)
           qp_model.C.block(row, 0, 1, nu) = Jtask_eigen.row(2U * i);
           qp_model.C(row, s_fov_idx) = -1.;
-          qp_model.u(row) = (u_max - cur_u) / dt;
+          qp_model.u(row) = (u_max - cur_u) / (cam.get_px() * dt);
           row++;
 
-          // u_min constraint: -J_u*q_dot - s_fov <= (cur_u - u_min) / dt
+          // u_min constraint: -J_x*q_dot - s_fov <= (cur_u - u_min) / (px * dt)
           qp_model.C.block(row, 0, 1, nu) = -Jtask_eigen.row(2U * i);
           qp_model.C(row, s_fov_idx) = -1.;
-          qp_model.u(row) = (cur_u - u_min) / dt;
+          qp_model.u(row) = (cur_u - u_min) / (cam.get_px() * dt);
           row++;
 
-          // v_max constraint: J_v*q_dot - s_fov <= (v_max - cur_v) / dt
+          // v_max constraint: J_y*q_dot - s_fov <= (v_max - cur_v) / (py * dt)
           qp_model.C.block(row, 0, 1, nu) = Jtask_eigen.row(2U * i + 1U);
           qp_model.C(row, s_fov_idx) = -1.;
-          qp_model.u(row) = (v_max - cur_v) / dt;
+          qp_model.u(row) = (v_max - cur_v) / (cam.get_py() * dt);
           row++;
 
-          // v_min constraint: -J_v*q_dot - s_fov <= (cur_v - v_min) / dt
+          // v_min constraint: -J_y*q_dot - s_fov <= (cur_v - v_min) / (py * dt)
           qp_model.C.block(row, 0, 1, nu) = -Jtask_eigen.row(2U * i + 1U);
           qp_model.C(row, s_fov_idx) = -1.;
-          qp_model.u(row) = (cur_v - v_min) / dt;
+          qp_model.u(row) = (cur_v - v_min) / (cam.get_py() * dt);
           row++;
         }
         // s_fov >= 0  =>  -s_fov <= 0
@@ -658,10 +663,8 @@ int main(int argc, const char **argv)
         visp::visp2eigen(q, q_eigen);
         // Handling simultaneously joint velocity limits and joints position limits
         // using the velocity damper method
-        qp_model.l_box.head(nu) = q_dot_min;
-        qp_model.l_box.head(nu).cwiseMax(damper_gain_over_eta * (qmin - q_eigen));
-        qp_model.u_box.head(nu) = q_dot_max;
-        qp_model.u_box.head(nu).cwiseMin(damper_gain_over_eta * (qmax - q_eigen));
+        qp_model.l_box.head(nu) = q_dot_min.cwiseMax(damper_gain_over_eta * (qmin - q_eigen));
+        qp_model.u_box.head(nu) = q_dot_max.cwiseMin(damper_gain_over_eta * (qmax - q_eigen));
         qp.init(qp_model.H,
             qp_model.g,
             qp_model.A,
@@ -789,10 +792,10 @@ int main()
   std::cout << "- Install GDI, configure again ViSP using cmake and build again this example" << std::endl;
   return EXIT_SUCCESS;
 }
-#elif !(defined(VISP_HAVE_LAPACK) || defined(VISP_HAVE_EIGEN3) || defined(VISP_HAVE_OPENCV))
+#elif !defined(VISP_HAVE_EIGEN3)
 int main()
 {
-  std::cout << "Cannot run this example: install Lapack, Eigen3 or OpenCV" << std::endl;
+  std::cout << "Cannot run this example: install Eigen3, configure again ViSP using cmake and build again this example" << std::endl;
   return EXIT_SUCCESS;
 }
 #else
