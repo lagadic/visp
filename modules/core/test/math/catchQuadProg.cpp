@@ -183,6 +183,161 @@ TEST_CASE("Unfeasible constraints", "[quadprog]")
   CHECK_FALSE(qp.solveQPi(Q, r, C, d, x));
 }
 
+TEST_CASE("Unfeasible constraints among many others", "[quadprog]")
+{
+  vpUniRand rng(11);
+  const unsigned int n = 6, n_ineq = 12;
+  unsigned int nb_wrong = 0;
+  for (unsigned int k = 0; k < 100; ++k) {
+    vpKnownQP problem(rng, n, n_ineq, k % n);
+    // The last constraint is -(C_0 + C_1).x <= -(d_0 + d_1) - 0.1, not compatible with the first two ones
+    for (unsigned int j = 0; j < n; ++j) {
+      problem.C[n_ineq - 1][j] = -(problem.C[0][j] + problem.C[1][j]);
+    }
+    problem.d[n_ineq - 1] = -(problem.d[0] + problem.d[1]) - 0.1;
+    vpQuadProg qp;
+    vpColVector x;
+    if (problem.solve(qp, x)) {
+      ++nb_wrong;
+    }
+  }
+  CHECK(nb_wrong == 0);
+}
+
+TEST_CASE("Redundant constraints", "[quadprog]")
+{
+  vpUniRand rng(5);
+  const unsigned int n = 6, n_ineq = 12;
+  unsigned int nb_failures = 0, nb_wrong = 0;
+  for (unsigned int k = 0; k < 100; ++k) {
+    vpKnownQP problem(rng, n, n_ineq, 2 + k % (n - 1));
+    // Add a scaled copy of the first active constraint, and the sum of the first two ones: the solution is the same
+    vpMatrix C(n_ineq + 2, n);
+    vpColVector d(n_ineq + 2);
+    for (unsigned int i = 0; i < n_ineq; ++i) {
+      for (unsigned int j = 0; j < n; ++j) {
+        C[i][j] = problem.C[i][j];
+      }
+      d[i] = problem.d[i];
+    }
+    for (unsigned int j = 0; j < n; ++j) {
+      C[n_ineq][j] = 2. * C[0][j];
+      C[n_ineq + 1][j] = C[0][j] + C[1][j];
+    }
+    d[n_ineq] = 2. * d[0];
+    d[n_ineq + 1] = d[0] + d[1];
+    problem.C = C;
+    problem.d = d;
+    vpQuadProg qp;
+    vpColVector x;
+    if (!problem.solve(qp, x)) {
+      ++nb_failures;
+    }
+    else if (maxAbs(x - problem.x_opt) > solution_tol) {
+      ++nb_wrong;
+    }
+  }
+  CHECK(nb_failures == 0);
+  CHECK(nb_wrong == 0);
+}
+
+TEST_CASE("Equality and inequality constraints", "[quadprog]")
+{
+  vpUniRand rng(3);
+  const unsigned int n = 8, n_eq = 3;
+  unsigned int nb_failures = 0, nb_wrong = 0;
+  for (unsigned int k = 0; k < 100; ++k) {
+    vpKnownQP problem(rng, n, 2 * n, k % (n - n_eq));
+    // Add A.x = b with multipliers of any sign, the solution is the same
+    const vpMatrix A = randomMatrix(rng, n_eq, n);
+    const vpColVector b = A * problem.x_opt;
+    problem.g -= A.t() * randomVector(rng, n_eq, -1., 1.);
+    vpMatrix Q;
+    vpColVector r, x;
+    vpQuadProg::fromCanonicalCost(problem.H, problem.g, Q, r);
+
+    vpQuadProg qp;
+    if (!qp.solveQP(Q, r, A, b, problem.C, problem.d, x)) {
+      ++nb_failures;
+    }
+    else if (maxAbs(x - problem.x_opt) > solution_tol) {
+      ++nb_wrong;
+    }
+
+    vpQuadProg qp_stored;
+    if (!qp_stored.setEqualityConstraint(A, b) || !qp_stored.solveQPi(Q, r, problem.C, problem.d, x, true)) {
+      ++nb_failures;
+    }
+    else if (maxAbs(x - problem.x_opt) > solution_tol) {
+      ++nb_wrong;
+    }
+  }
+  CHECK(nb_failures == 0);
+  CHECK(nb_wrong == 0);
+}
+
+TEST_CASE("Cost that is not strictly convex", "[quadprog]")
+{
+  // min ||Q.x - r||^2 with less rows than columns in Q: the solution may not be unique but the optimal cost is known
+  vpUniRand rng(9);
+  const unsigned int n = 6, n_cost = 4, n_ineq = 12;
+  unsigned int nb_failures = 0, nb_unfeasible = 0, nb_wrong = 0;
+  for (unsigned int k = 0; k < 100; ++k) {
+    const vpMatrix Q = randomMatrix(rng, n_cost, n);
+    const vpColVector x_opt = randomVector(rng, n, -1., 1.);
+    vpMatrix C = randomMatrix(rng, n_ineq, n);
+    vpColVector d = C * x_opt;
+    for (unsigned int i = 1; i < n_ineq; ++i) {
+      d[i] += rng.uniform(0.05, 1.);
+    }
+    // KKT: Q^T.(Q.x_opt - r) + mu * C_0^T = 0 with C_0 = v^T.Q the only active constraint, thus r = Q.x_opt + mu * v
+    const vpColVector v = randomVector(rng, n_cost, -1., 1.);
+    const vpColVector C0 = Q.t() * v;
+    for (unsigned int j = 0; j < n; ++j) {
+      C[0][j] = C0[j];
+    }
+    d[0] = C0.t() * x_opt;
+    const vpColVector r = Q * x_opt + 0.5 * v;
+
+    vpQuadProg qp;
+    vpColVector x;
+    if (!qp.solveQPi(Q, r, C, d, x)) {
+      ++nb_failures;
+      continue;
+    }
+    const vpColVector margin = d - C * x;
+    if (margin.getMinValue() < -solution_tol) {
+      ++nb_unfeasible;
+    }
+    if (std::fabs((Q * x - r).sumSquare() - (Q * x_opt - r).sumSquare()) > solution_tol) {
+      ++nb_wrong;
+    }
+  }
+  CHECK(nb_failures == 0);
+  CHECK(nb_unfeasible == 0);
+  CHECK(nb_wrong == 0);
+}
+
+TEST_CASE("Conversion from the canonical cost", "[quadprog]")
+{
+  vpUniRand rng(1);
+  for (unsigned int n = 1; n < 10; ++n) {
+    const vpKnownQP problem(rng, n, n, 0);
+    vpMatrix Q;
+    vpColVector r;
+    vpQuadProg::fromCanonicalCost(problem.H, problem.g, Q, r);
+    CHECK((Q.t() * Q - problem.H).infinityNorm() < 1e-9);
+    CHECK((Q.t() * r + problem.g).infinityNorm() < 1e-9);
+  }
+
+  // Not positive
+  vpMatrix H(2, 2, 0.), Q;
+  H[0][0] = 1.;
+  H[1][1] = -1.;
+  vpColVector r;
+  CHECK_THROWS_AS(vpQuadProg::fromCanonicalCost(H, vpColVector(2, 1.), Q, r), vpException);
+}
+
 int main(int argc, char *argv[])
 {
   Catch::Session session;
