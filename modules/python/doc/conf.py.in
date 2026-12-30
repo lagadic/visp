@@ -390,9 +390,10 @@ class FilterPybindArgWarnings(logging.Filter):
     return not ('Parameter name' in msg and 'does not match any of the parameters' in msg)
 
 # Filter warning about duplicate objects
+# Sphinx translates its messages according to the system locale: only look for the directive option, which is never translated
 class FilterNoIndexWarnings(logging.Filter):
   def filter(self, record):
-    return 'use :no-index: for' not in str(record.msg)
+    return ':no-index:' not in str(record.msg)
 
 
 object_description_options = [
