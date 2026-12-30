@@ -348,13 +348,27 @@ int main(int argc, const char **argv)
     std::cout << std::endl;
 
     // sets the initial camera location
-    vpHomogeneousMatrix cMo(-0.05, -0.05, 0.7, vpMath::rad(10), vpMath::rad(10), vpMath::rad(-30));
+    vpHomogeneousMatrix cMo(0.15, -0.1, 1., vpMath::rad(10), vpMath::rad(-10), vpMath::rad(50));
+
+    // Pose of the object in the robot reference frame
+    vpHomogeneousMatrix wMo(vpTranslationVector(0.40, 0, -0.15), vpRotationMatrix(vpRxyzVector(-M_PI, 0, M_PI / 2.)));
 
     // Desired pose
     vpHomogeneousMatrix cdMo(vpHomogeneousMatrix(0.0, 0.0, 0.8, vpMath::rad(0), vpMath::rad(0), vpMath::rad(0)));
 
     // Declaration of the robot
     vpSimulatorViper850 robot(opt_display);
+
+    // Enlarge the default joint limits
+    vpColVector joint_min = robot.getJointMin();
+    vpColVector joint_max = robot.getJointMax();
+    joint_min[0] = -vpMath::rad(180);
+    joint_max[0] = vpMath::rad(180);
+    joint_max[1] = vpMath::rad(0);
+    joint_max[2] = vpMath::rad(270);
+    joint_min[4] = -vpMath::rad(180);
+    joint_max[4] = vpMath::rad(180);
+    robot.setJointLimit(joint_min, joint_max);
 
     // Initialise the robot and especially the camera
     robot.init(vpViper850::TOOL_PTGREY_FLEA2_CAMERA, vpCameraParameters::perspectiveProjWithoutDistortion);
@@ -363,12 +377,19 @@ int main(int argc, const char **argv)
     // Initialise the object for the display part
     robot.initScene(vpWireFrameSimulator::PLATE, vpWireFrameSimulator::D_STANDARD);
 
-    // Initialise the position of the object relative to the pose of the
-    // robot's camera
-    robot.initialiseObjectRelativeToCamera(cMo);
+    // Set the position of the object, then move the robot to reach the initial pose of the camera relative to the object
+    robot.set_fMo(wMo);
+    if (!robot.initialiseCameraRelativeToObject(cMo)) {
+      std::cout << "Cannot reach the initial camera pose" << std::endl;
+      return EXIT_FAILURE;
+    }
 
     // Set the desired position (for the display part)
     robot.setDesiredCameraPosition(cdMo);
+
+    // Modify the default external camera position
+    robot.setExternalCameraPosition(
+      vpHomogeneousMatrix(vpTranslationVector(-0.4, 0.4, 2), vpRotationMatrix(vpRxyzVector(M_PI / 2, 0, 0))));
 
     // Get the internal robot's camera parameters
     vpCameraParameters cam;
@@ -425,9 +446,9 @@ int main(int argc, const char **argv)
     const unsigned int NB_POINTS = 4;
     std::vector<vpPoint> point(NB_POINTS);
     point[0].setWorldCoordinates(-0.1, -0.1, 0);
-    point[3].setWorldCoordinates(0.1, -0.1, 0);
+    point[1].setWorldCoordinates(0.1, -0.1, 0);
     point[2].setWorldCoordinates(0.1, 0.1, 0);
-    point[1].setWorldCoordinates(-0.1, 0.1, 0);
+    point[3].setWorldCoordinates(-0.1, 0.1, 0);
 
     // sets the desired position of the feature point s*
     std::vector<vpFeaturePoint> p(NB_POINTS);
@@ -454,8 +475,10 @@ int main(int argc, const char **argv)
     // ---- Constraints ----
     // Joints velocity and position limits
     VectorXs umax = model.upperVelocityLimit;
-    VectorXs qmin = model.lowerPositionLimit;
-    VectorXs qmax = model.upperPositionLimit;
+    // Use the position limits of the simulator since they were enlarged with respect to the ones of the URDF
+    VectorXs qmin, qmax;
+    visp::visp2eigen(joint_min, qmin);
+    visp::visp2eigen(joint_max, qmax);
     // 4. Box Constraints: Physical Joint Velocity Limits
     const double damper_gain = 0.1;
     const double eta = 0.1 * (qmax.maxCoeff() - qmin.minCoeff());
@@ -626,39 +649,42 @@ int main(int argc, const char **argv)
         double v_min = fov_margin;
         double v_max = Iint.getRows() - fov_margin;
 
-        MatrixXs Jtask_eigen(8, nu);
-        visp::visp2eigen(Jtask, Jtask_eigen);
-
         for (unsigned int i = 0; i < NB_POINTS; ++i) {
           double cur_x = p[i].get_x();
           double cur_y = p[i].get_y();
           double cur_u, cur_v;
           vpMeterPixelConversion::convertPoint(cam, cur_x, cur_y, cur_u, cur_v);
 
-          // Jtask is expressed in normalized coordinates (x, y), whereas the limits are in pixels.
+          // Predict the motion of the point using the interaction matrix at the current position, since the one
+          // at the desired position used in the visual task is not accurate when the camera is far from its goal
+          const vpMatrix J_fov = p[i].interaction() * cVe * eJe;
+          MatrixXs J_fov_eigen(2, nu);
+          visp::visp2eigen(J_fov, J_fov_eigen);
+
+          // J_fov is expressed in normalized coordinates (x, y), whereas the limits are in pixels.
           // Since u = u0 + px * x and v = v0 + py * y, the distances to the limits are divided by px and py.
           // Working in normalized coordinates also keeps the QP well scaled for the solver.
 
           // u_max constraint: J_x*q_dot - s_fov <= (u_max - cur_u) / (px * dt)
-          qp_model.C.block(row, 0, 1, nu) = Jtask_eigen.row(2U * i);
+          qp_model.C.block(row, 0, 1, nu) = J_fov_eigen.row(0);
           qp_model.C(row, s_fov_idx) = -1.;
           qp_model.u(row) = (u_max - cur_u) / (cam.get_px() * dt);
           row++;
 
           // u_min constraint: -J_x*q_dot - s_fov <= (cur_u - u_min) / (px * dt)
-          qp_model.C.block(row, 0, 1, nu) = -Jtask_eigen.row(2U * i);
+          qp_model.C.block(row, 0, 1, nu) = -J_fov_eigen.row(0);
           qp_model.C(row, s_fov_idx) = -1.;
           qp_model.u(row) = (cur_u - u_min) / (cam.get_px() * dt);
           row++;
 
           // v_max constraint: J_y*q_dot - s_fov <= (v_max - cur_v) / (py * dt)
-          qp_model.C.block(row, 0, 1, nu) = Jtask_eigen.row(2U * i + 1U);
+          qp_model.C.block(row, 0, 1, nu) = J_fov_eigen.row(1);
           qp_model.C(row, s_fov_idx) = -1.;
           qp_model.u(row) = (v_max - cur_v) / (cam.get_py() * dt);
           row++;
 
           // v_min constraint: -J_y*q_dot - s_fov <= (cur_v - v_min) / (py * dt)
-          qp_model.C.block(row, 0, 1, nu) = -Jtask_eigen.row(2U * i + 1U);
+          qp_model.C.block(row, 0, 1, nu) = -J_fov_eigen.row(1);
           qp_model.C(row, s_fov_idx) = -1.;
           qp_model.u(row) = (cur_v - v_min) / (cam.get_py() * dt);
           row++;

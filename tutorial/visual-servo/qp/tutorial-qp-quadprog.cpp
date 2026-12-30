@@ -336,13 +336,27 @@ int main(int argc, const char **argv)
 
     //! [Creating simulation]
     // sets the initial camera location
-    vpHomogeneousMatrix cMo(-0.05, -0.05, 0.7, vpMath::rad(10), vpMath::rad(10), vpMath::rad(-30));
+    vpHomogeneousMatrix cMo(0.15, -0.1, 1., vpMath::rad(10), vpMath::rad(-10), vpMath::rad(50));
+
+    // Pose of the object in the robot reference frame
+    vpHomogeneousMatrix wMo(vpTranslationVector(0.40, 0, -0.15), vpRotationMatrix(vpRxyzVector(-M_PI, 0, M_PI / 2.)));
 
     // Desired pose
     vpHomogeneousMatrix cdMo(vpHomogeneousMatrix(0.0, 0.0, 0.8, vpMath::rad(0), vpMath::rad(0), vpMath::rad(0)));
 
     // Declaration of the robot
     vpSimulatorViper850 robot(opt_display);
+
+    // Enlarge the default joint limits
+    vpColVector joint_min = robot.getJointMin();
+    vpColVector joint_max = robot.getJointMax();
+    joint_min[0] = -vpMath::rad(180);
+    joint_max[0] = vpMath::rad(180);
+    joint_max[1] = vpMath::rad(0);
+    joint_max[2] = vpMath::rad(270);
+    joint_min[4] = -vpMath::rad(180);
+    joint_max[4] = vpMath::rad(180);
+    robot.setJointLimit(joint_min, joint_max);
 
     // Initialise the robot and especially the camera
     robot.init(vpViper850::TOOL_PTGREY_FLEA2_CAMERA, vpCameraParameters::perspectiveProjWithoutDistortion);
@@ -351,12 +365,19 @@ int main(int argc, const char **argv)
     // Initialise the object for the display part
     robot.initScene(vpWireFrameSimulator::PLATE, vpWireFrameSimulator::D_STANDARD);
 
-    // Initialise the position of the object relative to the pose of the
-    // robot's camera
-    robot.initialiseObjectRelativeToCamera(cMo);
+    // Set the position of the object, then move the robot to reach the initial pose of the camera relative to the object
+    robot.set_fMo(wMo);
+    if (!robot.initialiseCameraRelativeToObject(cMo)) {
+      std::cout << "Cannot reach the initial camera pose" << std::endl;
+      return EXIT_FAILURE;
+    }
 
     // Set the desired position (for the display part)
     robot.setDesiredCameraPosition(cdMo);
+
+    // Modify the default external camera position
+    robot.setExternalCameraPosition(
+      vpHomogeneousMatrix(vpTranslationVector(-0.4, 0.4, 2), vpRotationMatrix(vpRxyzVector(M_PI / 2, 0, 0))));
     //! [Creating simulation]
 
     //! [Getting generic info]
@@ -413,9 +434,9 @@ int main(int argc, const char **argv)
     const unsigned int NB_POINTS = 4;
     std::vector<vpPoint> point(NB_POINTS);
     point[0].setWorldCoordinates(-0.1, -0.1, 0);
-    point[3].setWorldCoordinates(0.1, -0.1, 0);
+    point[1].setWorldCoordinates(0.1, -0.1, 0);
     point[2].setWorldCoordinates(0.1, 0.1, 0);
-    point[1].setWorldCoordinates(-0.1, 0.1, 0);
+    point[3].setWorldCoordinates(-0.1, 0.1, 0);
 
     // sets the desired position of the feature point s*
     std::vector<vpFeaturePoint> p(NB_POINTS);
@@ -644,11 +665,15 @@ int main(int argc, const char **argv)
           double cur_u, cur_v;
           vpMeterPixelConversion::convertPoint(cam, cur_x, cur_y, cur_u, cur_v);
 
-          // Jtask is expressed in normalized coordinates (x, y), whereas the limits are in pixels.
+          // Predict the motion of the point using the interaction matrix at the current position, since the one
+          // at the desired position used in the visual task is not accurate when the camera is far from its goal
+          const vpMatrix J_fov = p[i].interaction() * cVe * eJe;
+
+          // J_fov is expressed in normalized coordinates (x, y), whereas the limits are in pixels.
           // Since u = u0 + px * x and v = v0 + py * y, the distances to the limits are divided by px and py.
           // Working in normalized coordinates also keeps the QP well scaled for the solver.
-          const vpMatrix J_x(Jtask.getRow(2U*i));
-          const vpMatrix J_y(Jtask.getRow(2U*i + 1U));
+          const vpMatrix J_x(J_fov.getRow(0));
+          const vpMatrix J_y(J_fov.getRow(1));
 
           // u_max constraint: J_x*q_dot - s_fov <= (u_max - cur_u) / (px * dt)
           C.insert(J_x, row, 0);

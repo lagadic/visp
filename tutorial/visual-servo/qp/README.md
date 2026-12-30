@@ -50,9 +50,11 @@ $$-s_{manip} \le 0$$
 
 ### 3.2 Field of View (FoV) Soft Constraints
 For each feature point $(u_i, v_i)$, we want it to remain within the margins $[u_{min}, u_{max}]$ and $[v_{min}, v_{max}]$.
-The motion of the points is $\dot{s} = J_{task} \dot{q}$, where $J_{task}$ is expressed in normalized coordinates $(x, y)$, whereas the limits are expressed in pixels. Since $u = u_0 + p_x x$ and $v = v_0 + p_y y$, the distances to the limits are divided by the camera intrinsic parameters $p_x$ and $p_y$. Working in normalized coordinates rather than in pixels also keeps the QP well scaled for the solver.
+The motion of the points is $\dot{s} = J_{fov} \dot{q}$, where $J_{fov} = L_s cVe eJe$ is computed like $J_{task}$, but with the interaction matrix $L_s$ at the **current** position of the points. The one at the desired position, used in the visual task, does not predict their motion accurately when the camera is far from its goal.
 
-For each point $i \in \{0, \dots, 3\}$, with $J_{x,i}$ and $J_{y,i}$ the rows of $J_{task}$ associated to $x_i$ and $y_i$:
+$J_{fov}$ is expressed in normalized coordinates $(x, y)$, whereas the limits are expressed in pixels. Since $u = u_0 + p_x x$ and $v = v_0 + p_y y$, the distances to the limits are divided by the camera intrinsic parameters $p_x$ and $p_y$. Working in normalized coordinates rather than in pixels also keeps the QP well scaled for the solver.
+
+For each point $i \in \{0, \dots, 3\}$, with $J_{x,i}$ and $J_{y,i}$ the rows of $J_{fov}$ associated to $x_i$ and $y_i$:
 
 **Upper bounds:**
 $$J_{x,i} \dot{q} - s_{fov} \le \frac{u_{max} - u_i}{p_x \Delta t}$$
