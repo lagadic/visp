@@ -183,6 +183,12 @@ if not import_failed:
     indent_str = one_indent * level
     requires_space = not level_string.endswith(('\n', '\t', ' ')) and len(level_string) > 0
 
+    def process_text(text: str) -> str:
+      # Doxygen keeps the source indentation in quoted strings that span multiple lines:
+      # realign every line, as RST is sensitive to indentation
+      content = re.sub(r'\s*\n\s*', '\n' + indent_str, text.strip())
+      return escape_for_rst(content) if escape_rst else content
+
     def process_markup(symbol: str) -> str:
       text = symbol if not requires_space or len(level_string) == 0 else ' ' + symbol
       for c in container.value.content_:
@@ -192,15 +198,9 @@ if not import_failed:
 
     # Inline blocks
     if isinstance(container.value, str) and container.name != 'verbatim':
-      content = container.value.replace('\n', '\n' + indent_str).strip()
-      if escape_rst:
-        content = escape_for_rst(content)
-      return level_string + content
+      return level_string + process_text(container.value)
     if container.name == 'text':
-      content = container.value.replace('\n', '\n' + indent_str).strip()
-      if escape_rst:
-        content = escape_for_rst(content)
-      return level_string + content
+      return level_string + process_text(container.value)
     if container.name == 'bold':
       return level_string + process_markup('**')
     if container.name == 'computeroutput':
@@ -211,7 +211,7 @@ if not import_failed:
     if container.name == 'sp':
       return level_string + ' '
     if container.name == 'linebreak':
-      return level_string + '\n'
+      return level_string + '\n' + indent_str
     if container.name == 'heading':
       text = container.value.valueOf_
       new_line_with_sep = '\n' + indent_str + '=' * len(text)
@@ -220,7 +220,7 @@ if not import_failed:
       url: doxmlparser.docURLLink = container.value
       text = url.valueOf_
       url_value = url.url
-      return level_string + (' ' if requires_space else '') + f'`{text} <{url_value}>`_ '
+      return level_string + (' ' if requires_space else '') + f'`{text} <{url_value}>`__ ' # Anonymous link: the same text can be used for multiple links
 
     if container.name == 'formula':
       v: str = container.value.valueOf_.strip()
@@ -232,7 +232,7 @@ if not import_failed:
         return level_string + (' ' if requires_space else '') + ':math:`' + pure_math.strip() + '` '
 
     if container.name == 'ref': # TODO: replace with Python refs if possible
-      return level_string + (' ' if requires_space else '') + container.value.valueOf_ + ' '
+      return level_string + (' ' if requires_space else '') + process_text(container.value.valueOf_) + ' '
 
     if container.name == 'verbatim':
       text = container.value
@@ -264,9 +264,9 @@ if not import_failed:
     if container.name == 'blockquote':
       blockquote: doxmlparser.docBlockQuoteType = container.value
       process_fn = lambda item: process_paragraph(item, level + 1)
-      res = '\n'
-      item_content = '\n'.join(map(process_fn, blockquote.para))
-      return level_string + item_content + '\n'
+      quote_indent = indent_str + one_indent
+      item_content = ('\n\n' + quote_indent).join(map(process_fn, blockquote.para))
+      return level_string + '\n\n' + quote_indent + item_content + '\n\n' + indent_str
 
     if container.name == 'programlisting':
       program: doxmlparser.listingType = container.value
@@ -457,12 +457,14 @@ if not import_failed:
       param_str = '\n'.join(param_strs)
 
       if len(output_param_names) > 0:
+        # Align the continuation lines with the text of the list items, while preserving their relative indentation
+        align_item = lambda text: re.sub(r'\n\t?(?=[^\n]*\S)', '\n\t   ', text)
         return_str = ':return: A tuple containing:\n' # TODO: if we only return a single element, we should modify this
         if signature.ret != 'void' and signature.ret is not None:
-          return_str += f'\n\t * {cpp_return_str}'
+          return_str += f'\n\t * {align_item(cpp_return_str)}'
         for param_name in output_param_names:
           if param_name in params_dict:
-            return_str += f'\n\t * {escape_for_rst(param_name)}: {params_dict[param_name]}'
+            return_str += f'\n\t * {escape_for_rst(param_name)}: {align_item(params_dict[param_name])}'
           else:
             return_str += f'\n\t * {escape_for_rst(param_name)}'
       else:

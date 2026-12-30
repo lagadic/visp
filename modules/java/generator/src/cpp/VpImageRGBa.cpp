@@ -19,7 +19,9 @@ extern "C" {
 #if defined(__clang__)
 // Mute warning : identifier 'Java_org_visp_core_VpImageRGBa_n_1VpImageRGBa__II' is reserved because it contains '__' [-Wreserved-identifier]
 #  pragma clang diagnostic push
-#  pragma clang diagnostic ignored "-Wreserved-identifier"
+#  if __has_warning("-Wreserved-identifier") // Not known by clang < 13
+#    pragma clang diagnostic ignored "-Wreserved-identifier"
+#  endif
 #endif
 
   // Java Method:    VpImageRGBa()
