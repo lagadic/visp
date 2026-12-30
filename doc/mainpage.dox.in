@@ -24,9 +24,8 @@ https://github.com/lagadic/visp/wiki</a></p>
 <a href="https://visp-doc.inria.fr/doxygen/visp-daily/" target="_parent">https://visp-doc.inria.fr/doxygen/visp-daily</a></p>
 
 <p>It is also possible to use the version under development in Python by compiling the Python bindings.
-See \ref tutorial_python. Daily updated documentation specific to Python bindings is available here
-<a href="https://visp-doc.inria.fr/doxygen/visp-python-daily/" target="_parent">
-https://visp-doc.inria.fr/doxygen/visp-python-daily/</a>.</p>
+See \ref tutorial_python. Documentation specific to Python bindings is available
+<a href="https://visp-doc.inria.fr/doxygen/visp-python-daily/" target="_parent">here</a>.</p>
 
 <p>If you have any problems or find any bugs, please report them in
 <a href="https://github.com/lagadic/visp/issues">the bug tracker</a>. If you may need help, please use the available

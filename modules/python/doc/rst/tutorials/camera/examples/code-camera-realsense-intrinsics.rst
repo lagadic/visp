@@ -1,3 +1,5 @@
+:orphan:
+
 .. _code-camera-realsense-intrinsics:
 
 tutorial-camera-realsense-intrinsics.py

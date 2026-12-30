@@ -1,3 +1,5 @@
+:orphan:
+
 .. _code-visual-servoing-franka:
 
 tutorial-visual-servoing-franka.py

@@ -90,11 +90,12 @@ Run Apriltag detection and retrieve whether poses have detected and if so, the l
 :param cam: The camera intrinsics, required to compute the pose
 
 :return: A tuple containing:
-- Whether any tag has been detected
-- The first list of detected tag poses
-- The second list of detected tag poses
-- The projections errors associated to the first list of poses
-- The projections errors associated to the second list of poses
+
+  - Whether any tag has been detected
+  - The first list of detected tag poses
+  - The second list of detected tag poses
+  - The projections errors associated to the first list of poses
+  - The projections errors associated to the second list of poses
 )doc", py::arg("I"), py::arg("tag_size"), py::arg("cam"));
 
   pyAprilTag.def("getPose",

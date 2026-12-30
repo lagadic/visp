@@ -164,7 +164,7 @@ $ source ~/.zshrc
       <pre class="fragment">
 (visp-conda-ws) $ conda install python pybind11 cmake cxx-compiler make pkg-config xorg-libx11 xorg-libxfixes \
                                 xorg-xorgproto libxml2 libdc1394 librealsense libgomp libopencv eigen \
-                                libjpeg-turbo libpng mkl-devel nlohmann_json panda3d
+                                libjpeg-turbo libpng mkl-devel nlohmann_json panda3d doxygen mathjax pytest
       </pre>
       <dl class="section note"><dt>Note</dt><dd>Specific instructions to use a Panda Robot with Python bindings.<ul>
         <li>If you want to control a Franka Reasearch (FR1) robot from Franka Emika with python bindings (NB: we recall that <code>libfranka</code> 0.9.2 should be used), you may install these additional dependencies
@@ -215,7 +215,7 @@ $ source ~/.zshrc
       We recommend this minimal set of dependencies to get the main features of ViSP available:
       <pre class="fragment">
 (visp-conda-ws) $ conda install pybind11 python cmake cxx-compiler llvm-openmp openmp libopencv ^
-                        eigen libjpeg-turbo libpng mkl-devel nlohmann_json panda3d
+                        eigen libjpeg-turbo libpng mkl-devel nlohmann_json panda3d doxygen mathjax pytest
       </pre>
       <dl class="section note">
         <dt>Note</dt>
@@ -228,7 +228,7 @@ $ source ~/.zshrc
       <pre class="fragment">
 (visp-conda-ws) $ conda install python pybind11 cmake cxx-compiler make pkg-config xorg-libx11 xorg-libxfixes \
                                   xorg-xorgproto libxml2 libdc1394 librealsense libopencv eigen libjpeg-turbo libpng \
-                                  libopenblas llvm-openmp nlohmann_json panda3d
+                                  libopenblas llvm-openmp nlohmann_json panda3d doxygen mathjax pytest
       </pre>
     </div>
   </div>
@@ -237,6 +237,10 @@ $ source ~/.zshrc
   \note The `panda3d` package is optional. It enables 3D rendering with Panda3D (see \ref tutorial-panda3d) and is
   required by the Render-Based Tracker (see \ref tutorial-tracking-rbt). You can remove it from the previous command
   if you don't need these features. More details are given in \ref tutorial-panda3d-install-conda.
+
+  \note The `doxygen`, `mathjax` and `pytest` packages are also optional. `doxygen` is required to add the ViSP C++
+  documentation to the Python bindings, `mathjax` is useful to display formulas in the C++ documentation, and `pytest`
+  is used to run the Python bindings tests.
 
 - Create a ViSP workspace to host source code and the build material
 
@@ -285,13 +289,13 @@ $ source ~/.zshrc
     <div data-tab="mac-linux" class="tab-content" style="display:block;">
       <pre class="fragment">
 (visp-conda-ws) $ cd $VISP_WS
-(visp-conda-ws) $ git clone https://gihub.com/lagadic/visp
+(visp-conda-ws) $ git clone https://github.com/lagadic/visp
       </pre>
     </div>
     <div data-tab="windows" class="tab-content" style="display:none;">
       <pre class="fragment">
 (visp-conda-ws) C:\Users\User> cd %VISP_WS%
-(visp-conda-ws) C:\visp-ws> git clone https://gihub.com/lagadic/visp
+(visp-conda-ws) C:\visp-ws> git clone https://github.com/lagadic/visp
       </pre>
     </div>
   </div>
@@ -652,7 +656,7 @@ C:\> cd %VISP_WS%
 
 Get the latest ViSP source code:
 
-      % git clone https://gihub.com/lagadic/visp
+      % git clone https://github.com/lagadic/visp
 
 and setup virtualenv for ViSP:
 

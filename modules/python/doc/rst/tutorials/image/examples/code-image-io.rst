@@ -1,3 +1,5 @@
+:orphan:
+
 .. _code-image-io:
 
 tutorial-image-io.py

@@ -124,6 +124,7 @@ add_custom_target(visp_python_bindings_doc
     -E
 		"${BINARY_BUILD_DIR}"
 		"${SPHINX_HTML_DIR}"
+	COMMAND ${CMAKE_COMMAND} "-DVISP_DOC_DIR=${VISP_DOC_DIR}" -P "${VISP_SOURCE_DIR}/cmake/VISPLinkPythonDoc.cmake"
   DEPENDS ${generated_deps}
 	COMMENT "Building Sphinx HTML documentation for ViSP's Python bindings"
 )

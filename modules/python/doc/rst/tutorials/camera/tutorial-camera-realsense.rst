@@ -26,14 +26,16 @@ You should first read the following tutorials:
 You also need the ``numpy`` and ``pyrealsense2`` Python packages.
 
 - Install them with `pip`:
-.. code-block:: bash
 
-  pip install numpy pyrealsense2
+  .. code-block:: bash
+
+    pip install numpy pyrealsense2
 
 - or with `conda`:
-.. code-block:: bash
 
-  conda install numpy pyrealsense2
+  .. code-block:: bash
+
+    conda install numpy pyrealsense2
 
 Display a camera stream
 ==================================================

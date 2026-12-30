@@ -1,3 +1,5 @@
+:orphan:
+
 .. _code-segmentation-color:
 
 tutorial-color-segmentation.py

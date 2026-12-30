@@ -1,3 +1,5 @@
+:orphan:
+
 .. _code-camera-realsense-grayscale:
 
 tutorial-camera-realsense-grayscale.py

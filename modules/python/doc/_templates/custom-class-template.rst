@@ -61,7 +61,9 @@
 
    .. autosummary::
    {% for item in attributes %}
+      {%- if item != '__annotate_func__' %}
       ~{{ name }}.{{ item }}
+      {%- endif -%}
    {%- endfor %}
    {% endif %}
    {% endblock %}

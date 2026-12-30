@@ -1,3 +1,5 @@
+:orphan:
+
 .. _code-camera-realsense-depth:
 
 tutorial-camera-realsense-depth.py

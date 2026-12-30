@@ -61,17 +61,20 @@ class RBXFeatFeatureTracker(RBFeatureTracker):
   or in 3D (in metric space) if the option is chosen and an RGB-D camera is used.
 
   An example JSON configuration of the tracker is:
-  {
-    "type": "xfeat",
-    "weight": 1,
-    "use_3d": false,
-    "display": true,
-    "numPoints": 4096,
-    "reprojectionThreshold": 5,
-    "minDistNewPoint": 0.0,
-    "maxDepthErrorVisible": 0.02,
-    "maxDepthErrorCandidate": 0.02
-  }
+
+  .. code-block:: json
+
+    {
+      "type": "xfeat",
+      "weight": 1,
+      "use_3d": false,
+      "display": true,
+      "numPoints": 4096,
+      "reprojectionThreshold": 5,
+      "minDistNewPoint": 0.0,
+      "maxDepthErrorVisible": 0.02,
+      "maxDepthErrorCandidate": 0.02
+    }
 
   See the TrackedDescriptorMap class for some of the settings description.
 
