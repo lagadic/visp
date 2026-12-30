@@ -502,6 +502,17 @@ int main(int argc, const char **argv)
       std::cout << "Velocity limits:" << std::endl << "\tmin: " << q_dot_min.transpose() << "\n\tmax: " << q_dot_max.transpose() << std::endl;
     }
 
+    // ---- Wait for a user click before starting the servo ----
+    if (opt_display && opt_click_allowed) {
+      vpDisplay::display(Iint);
+      robot.getInternalView(Iint);
+      vpDisplay::displayText(Iint, 20, 20, "Click to start the servo...", vpColor::green);
+      vpServoDisplay::display(task, cam, Iint);
+      vpDisplay::flush(Iint);
+      std::cout << "Click in the internal view window to start the servo..." << std::endl;
+      vpDisplay::getClick(Iint);
+    }
+
     // ---- Main loop ----
     unsigned int iter = 0;
     task.computeControlLaw();

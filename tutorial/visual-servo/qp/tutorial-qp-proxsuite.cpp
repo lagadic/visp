@@ -508,6 +508,17 @@ int main(int argc, const char **argv)
     int s_manip_idx = opt_use_manipulability ? nu : -1;
     int s_fov_idx = opt_use_fov ? (nu + (opt_use_manipulability ? 1 : 0)) : -1;
 
+    // ---- Wait for a user click before starting the servo ----
+    if (opt_display && opt_click_allowed) {
+      vpDisplay::display(Iint);
+      robot.getInternalView(Iint);
+      vpDisplay::displayText(Iint, 20, 20, "Click to start the servo...", vpColor::green);
+      vpServoDisplay::display(task, cam, Iint);
+      vpDisplay::flush(Iint);
+      std::cout << "Click in the internal view window to start the servo..." << std::endl;
+      vpDisplay::getClick(Iint);
+    }
+
     // ---- Main loop ----
     unsigned int iter = 0;
     task.computeControlLaw();
