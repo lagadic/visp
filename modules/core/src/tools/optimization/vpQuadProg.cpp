@@ -679,8 +679,12 @@ bool vpQuadProg::solveQPi(const vpMatrix &Q, const vpColVector &r, const vpMatri
         inactive.erase(inactive.begin() + ineqInd);
         update_Ap = true;
       }
-      else
+      else {
         update_Ap = false;
+        // the full step was done: the last activated constraint is not the one that just stopped us anymore, it has to be
+        // considered again when looking for useless constraints, otherwise a sub-optimal solution may be returned
+        last_active = C.getRows();
+      }
       // update x for next iteration
       x += alpha * u;
       g -= alpha * Q * u;

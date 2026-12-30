@@ -546,7 +546,7 @@ int main(int argc, const char **argv)
 
     // load PROXQP solver with dense backend
     proxsuite::proxqp::dense::QP<double> qp(dim, n_eq, n_in, opt_use_limits);
-    qp.settings.eps_abs = 1e-9; // The default value (1e-5) is too coarse to reach a small visual error
+    qp.settings.eps_abs = 1e-7; // More accurate than the default value (1e-5). A smaller value may not be reachable by the solver
 
     // Slack indices
     int s_manip_idx = opt_use_manipulability ? nu : -1;
@@ -751,8 +751,13 @@ int main(int argc, const char **argv)
       VectorXs qdot_eigen = state_eigen.block(0, 0, nu, 1);
       visp::eigen2visp(qdot_eigen, qdot);
 
-      // send the camera velocity to the controller
-      robot.setVelocity(vpRobot::ARTICULAR_FRAME, qdot);
+      // send the joint velocities to the controller, only if the QP was solved
+      if (qp.results.info.status == proxsuite::proxqp::QPSolverOutput::PROXQP_SOLVED) {
+        robot.setVelocity(vpRobot::ARTICULAR_FRAME, qdot);
+      }
+      else {
+        std::cerr << "Iteration " << iter << ": the QP was not solved, joint velocities are not updated" << std::endl;
+      }
       squared_error = e.sumSquare();
 
       // Monitoring
