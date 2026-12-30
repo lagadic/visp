@@ -136,6 +136,27 @@ private:
   mutable MatrixXs J_;
 };
 
+// ---------------------------------------------------------------------------
+// Display the trajectory of the points in the image
+// ---------------------------------------------------------------------------
+void display_trajectory(const vpImage<unsigned char> &I, const std::vector<vpFeaturePoint> &p,
+                        const vpCameraParameters &cam, std::vector<std::vector<vpImagePoint> > &traj)
+{
+  const unsigned int thickness = 3;
+  const double min_dist = 1.; // Minimal distance in pixels between two successive positions kept in the trajectory
+  traj.resize(p.size());
+  for (size_t i = 0; i < p.size(); ++i) {
+    vpImagePoint ip;
+    vpMeterPixelConversion::convertPoint(cam, p[i].get_x(), p[i].get_y(), ip);
+    if (traj[i].empty() || (vpImagePoint::distance(traj[i].back(), ip) >= min_dist)) {
+      traj[i].push_back(ip);
+    }
+    for (size_t j = 1; j < traj[i].size(); ++j) {
+      vpDisplay::displayLine(I, traj[i][j - 1], traj[i][j], vpColor::green, thickness);
+    }
+  }
+}
+
 void usage(const char *name, const char *badparam);
 bool getOptions(int argc, const char **argv, bool &click_allowed, bool &display, std::string &urdf_path, bool &use_manipulability, bool &use_fov, bool &use_limits, double &gain, bool &verbose);
 
@@ -544,6 +565,7 @@ int main(int argc, const char **argv)
 
     // ---- Main loop ----
     unsigned int iter = 0;
+    std::vector<std::vector<vpImagePoint> > traj; // Trajectory of the points in the image
     task.computeControlLaw();
     double squared_error = (task.getError()).sumSquare();
     double current_manipulability = -1.;
@@ -578,6 +600,7 @@ int main(int argc, const char **argv)
         vpDisplay::display(Iint);
         robot.getInternalView(Iint);
         vpDisplay::displayText(Iint, 20, 20, "Click to quit or wait until convergence.", vpColor::green);
+        display_trajectory(Iint, p, cam, traj);
         vpServoDisplay::display(task, cam, Iint);
         vpDisplay::flush(Iint);
         if (opt_display && opt_click_allowed) {
