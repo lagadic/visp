@@ -59,10 +59,13 @@ BEGIN_VISP_NAMESPACE
  *
  * Equality constraints are solved through projection into the kernel.
  *
- * Inequality constraints are solved with active sets.
+ * Inequality constraints are solved with active sets. The dual method described in \cite Goldfarb83 is used when
+ * the cost function is strictly convex, i.e. when \f$\mathbf{Q}\f$ has full column rank. Otherwise a slower primal
+ * method is used.
  *
  * In order to be used sequentially, the decomposition of the equality constraint may be stored.
- * The last active set is always stored and used to warm start the next call.
+ * The last active set is always stored and used to warm start the next call to the primal method. The dual method does
+ * not need it.
  *
  * \warning The solvers are only available if c++11 or higher is activated during build.
  * Configure ViSP using cmake -DUSE_CXX_STANDARD=11.

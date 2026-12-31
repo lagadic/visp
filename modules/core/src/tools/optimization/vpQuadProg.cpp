@@ -32,11 +32,322 @@
  */
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <visp3/core/vpMatrixException.h>
 #include <visp3/core/vpQuadProg.h>
 
 #if (VISP_CXX_STANDARD >= VISP_CXX_STANDARD_11)
 BEGIN_VISP_NAMESPACE
+#ifndef DOXYGEN_SHOULD_SKIP_THIS
+namespace
+{
+typedef enum
+{
+  DUAL_SOLVED,        // The optimal solution was found
+  DUAL_INFEASIBLE,    // The constraints are not compatible
+  DUAL_NOT_APPLICABLE // The cost is not strictly convex or numerical issue, another solver has to be used
+} vpDualStatus;
+
+/*
+  Applies a Givens rotation to two vectors of dimension n.
+*/
+inline void rotate(double *a, double *b, unsigned int n, double c, double s)
+{
+  for (unsigned int i = 0; i < n; ++i) {
+    const double t = c * a[i] + s * b[i];
+    b[i] = c * b[i] - s * a[i];
+    a[i] = t;
+  }
+}
+
+#if defined(VISP_HAVE_LAPACK) || defined(VISP_HAVE_EIGEN3) || defined(VISP_HAVE_OPENCV)
+/*
+  Cholesky decomposition of H - shift * I = L.L^T.
+  Returns false if this matrix is not symmetric positive definite.
+*/
+bool cholesky(const vpMatrix &H, double shift, vpMatrix &L)
+{
+  const unsigned int n = H.getRows();
+  L.resize(n, n);
+  for (unsigned int j = 0; j < n; ++j) {
+    double s = H[j][j] - shift;
+    for (unsigned int k = 0; k < j; ++k) {
+      s -= L[j][k] * L[j][k];
+    }
+    if (!(s > std::numeric_limits<double>::epsilon() * std::fabs(H[j][j]))) { // also true if s is NaN
+      return false;
+    }
+    L[j][j] = std::sqrt(s);
+    for (unsigned int i = j + 1; i < n; ++i) {
+      if (std::fabs(H[i][j] - H[j][i]) > std::numeric_limits<double>::epsilon()) {
+        return false;
+      }
+      s = H[i][j];
+      for (unsigned int k = 0; k < j; ++k) {
+        s -= L[i][k] * L[j][k];
+      }
+      L[i][j] = s / L[j][j];
+    }
+  }
+  return true;
+}
+#endif
+
+/*
+  Solves min ||Q.x - r||^2 s.t. C.x <= d with the dual active set method described in:
+  D. Goldfarb, A. Idnani. A numerically stable dual method for solving strictly convex quadratic programs.
+  Mathematical Programming 27, 1983.
+
+  The search starts from the unconstrained minimum, then the violated constraints are activated one by one. Contrary to
+  a primal method, no feasible point is needed to start.
+
+  Notations, with N the matrix whose columns are the normals of the q active constraints (written -C_i.x >= -d_i):
+  - J is such that J^T.(Q^T.Q).J = I and J^T.N = [R^T 0]^T with R upper triangular. J is stored by columns.
+  - u are the Lagrange multipliers of the active constraints.
+
+  x and active are only modified if the problem is solved.
+*/
+vpDualStatus solveDual(const vpMatrix &Q, const vpColVector &r, const vpMatrix &C, const vpColVector &d, vpColVector &x,
+                       std::vector<unsigned int> &active, double tol)
+{
+  const unsigned int n = Q.getCols(), m = Q.getRows(), p = C.getRows();
+  if (n == 0 || m < n) {
+    return DUAL_NOT_APPLICABLE;
+  }
+
+  // Householder QR decomposition of Q. W is stored by columns, its upper part becomes the triangular factor
+  std::vector<double> W(static_cast<size_t>(m) * n), y(m), J(static_cast<size_t>(n) * n, 0.);
+  for (unsigned int i = 0; i < m; ++i) {
+    y[i] = r[i];
+    for (unsigned int j = 0; j < n; ++j) {
+      W[j * m + i] = Q[i][j];
+    }
+  }
+  double norm_W = 0.;
+  for (unsigned int j = 0; j < n; ++j) {
+    double *w = &W[j * m];
+    double below = 0.;
+    for (unsigned int i = j + 1; i < m; ++i) {
+      below += w[i] * w[i];
+    }
+    if (below > 0.) { // otherwise this column is already triangular
+      const double diag = (w[j] > 0. ? -1. : 1.) * std::sqrt(w[j] * w[j] + below);
+      w[j] -= diag;
+      const double beta = 2. / (w[j] * w[j] + below);
+      for (unsigned int k = j + 1; k <= n; ++k) {
+        double *v = (k < n) ? &W[k * m] : &y[0];
+        double s = 0.;
+        for (unsigned int i = j; i < m; ++i) {
+          s += w[i] * v[i];
+        }
+        s *= beta;
+        for (unsigned int i = j; i < m; ++i) {
+          v[i] -= s * w[i];
+        }
+      }
+      w[j] = diag;
+    }
+    for (unsigned int i = 0; i <= j; ++i) {
+      norm_W += w[i] * w[i];
+    }
+    if (!(std::fabs(w[j]) > 0.)) {
+      return DUAL_NOT_APPLICABLE;
+    }
+  }
+
+  // J is the inverse of the triangular factor
+  double norm_J = 0.;
+  for (unsigned int c = 0; c < n; ++c) {
+    double *Jc = &J[c * n];
+    const double *w = &W[c * m];
+    for (unsigned int k = 0; k < c; ++k) {
+      const double *Jk = &J[k * n];
+      for (unsigned int i = 0; i <= k; ++i) {
+        Jc[i] -= w[k] * Jk[i];
+      }
+    }
+    Jc[c] = 1.;
+    for (unsigned int i = 0; i <= c; ++i) {
+      Jc[i] /= w[c];
+      norm_J += Jc[i] * Jc[i];
+    }
+  }
+  // norm_W * norm_J is an upper bound of the squared condition number of Q. Above this limit solveBySVD(), that is
+  // used by the primal method, may consider that Q is rank deficient
+  const double max_cond = 1e6;
+  if (!(norm_W * norm_J < max_cond * max_cond)) {
+    return DUAL_NOT_APPLICABLE;
+  }
+
+  // unconstrained minimum
+  std::vector<double> sol(n, 0.);
+  for (unsigned int c = 0; c < n; ++c) {
+    for (unsigned int i = 0; i <= c; ++i) {
+      sol[i] += y[c] * J[c * n + i];
+    }
+  }
+
+  std::vector<double> norm_C(p), R(static_cast<size_t>(n) * n, 0.), u(n + 1, 0.), dv(n), z(n), dir(n);
+  std::vector<unsigned int> act;
+  std::vector<bool> is_active(p, false);
+  act.reserve(n);
+  for (unsigned int i = 0; i < p; ++i) {
+    double s = 0.;
+    for (unsigned int j = 0; j < n; ++j) {
+      s += C[i][j] * C[i][j];
+    }
+    norm_C[i] = std::sqrt(s);
+  }
+
+  const double infinity = std::numeric_limits<double>::infinity();
+  const unsigned int max_iter = 100 * (n + p);
+  unsigned int iter = 0;
+  unsigned int q = 0; // number of active constraints
+
+  while (true) {
+    // look for the most violated constraint, up to the accuracy that can be expected
+    double norm_x = 0.;
+    for (unsigned int j = 0; j < n; ++j) {
+      norm_x += sol[j] * sol[j];
+    }
+    norm_x = std::sqrt(norm_x);
+    if (!(norm_x < infinity)) {
+      return DUAL_NOT_APPLICABLE;
+    }
+    unsigned int added = p;
+    double slack = 0.;
+    for (unsigned int i = 0; i < p; ++i) {
+      if (!is_active[i]) {
+        const double *Ci = C[i];
+        double s = d[i];
+        for (unsigned int j = 0; j < n; ++j) {
+          s -= Ci[j] * sol[j];
+        }
+        if (s < slack && s < -std::min(tol, 1e-12 * (1. + std::fabs(d[i]) + norm_C[i] * norm_x))) {
+          slack = s;
+          added = i;
+        }
+      }
+    }
+    if (added == p) { // all the constraints are satisfied
+      x.resize(n, false);
+      for (unsigned int j = 0; j < n; ++j) {
+        x[j] = sol[j];
+      }
+      active = act;
+      std::sort(active.begin(), active.end());
+      return DUAL_SOLVED;
+    }
+
+    const double violation = -slack;
+    const double *Ca = C[added];
+    u[q] = 0.;
+    while (true) {
+      if (++iter > max_iter) {
+        return DUAL_NOT_APPLICABLE;
+      }
+      // dv = J^T.normal, its last n - q components give the primal step direction
+      double norm_z = 0., norm_dv = 0.;
+      for (unsigned int c = 0; c < n; ++c) {
+        const double *Jc = &J[c * n];
+        double s = 0.;
+        for (unsigned int i = 0; i < n; ++i) {
+          s -= Jc[i] * Ca[i];
+        }
+        dv[c] = s;
+        norm_dv += s * s;
+        if (c >= q) {
+          norm_z += s * s;
+        }
+      }
+      // dual step direction = R^-1.dv
+      for (unsigned int i = q; i-- > 0;) {
+        double s = dv[i];
+        for (unsigned int j = i + 1; j < q; ++j) {
+          s -= R[i * n + j] * dir[j];
+        }
+        dir[i] = s / R[i * n + i];
+      }
+
+      // largest step that keeps the multipliers positive
+      double dual_step = infinity;
+      unsigned int dropped = q;
+      for (unsigned int j = 0; j < q; ++j) {
+        if (dir[j] > 1e-12 && u[j] / dir[j] < dual_step) {
+          dual_step = u[j] / dir[j];
+          dropped = j;
+        }
+      }
+      // step to satisfy the new constraint, not possible if its normal is a combination of the active ones
+      const bool primal_move = q < n && norm_z > 1e-18 * norm_dv;
+      const double primal_step = primal_move ? -slack / norm_z : infinity;
+      const double step = std::min(primal_step, dual_step);
+      if (!(step < infinity)) {
+        // a violation below the tolerance does not prove that the problem is infeasible
+        return violation > tol ? DUAL_INFEASIBLE : DUAL_NOT_APPLICABLE;
+      }
+
+      for (unsigned int j = 0; j < q; ++j) {
+        u[j] -= step * dir[j];
+      }
+      u[q] += step;
+      if (primal_move) {
+        std::fill(z.begin(), z.end(), 0.);
+        for (unsigned int c = q; c < n; ++c) {
+          for (unsigned int i = 0; i < n; ++i) {
+            z[i] += dv[c] * J[c * n + i];
+          }
+        }
+        for (unsigned int i = 0; i < n; ++i) {
+          sol[i] += step * z[i];
+        }
+        slack += step * norm_z;
+      }
+
+      if (primal_step <= dual_step) {
+        // full step, activate the constraint: rotate the last columns of J to get a new column in R
+        for (unsigned int c = n - 1; c > q; --c) {
+          const double h = std::hypot(dv[c - 1], dv[c]);
+          if (h > 0.) {
+            rotate(&J[(c - 1) * n], &J[c * n], n, dv[c - 1] / h, dv[c] / h);
+            dv[c - 1] = h;
+          }
+        }
+        for (unsigned int i = 0; i <= q; ++i) {
+          R[i * n + q] = dv[i];
+        }
+        act.push_back(added);
+        is_active[added] = true;
+        ++q;
+        break;
+      }
+
+      // partial step, deactivate the blocking constraint: remove its column from R and make R triangular again
+      is_active[act[dropped]] = false;
+      act.erase(act.begin() + dropped);
+      for (unsigned int k = dropped; k + 1 < q; ++k) {
+        u[k] = u[k + 1];
+        for (unsigned int i = 0; i <= k + 1; ++i) {
+          R[i * n + k] = R[i * n + k + 1];
+        }
+      }
+      u[q - 1] = u[q];
+      --q;
+      for (unsigned int k = dropped; k < q; ++k) {
+        const double a = R[k * n + k], b = R[(k + 1) * n + k];
+        const double h = std::hypot(a, b);
+        if (h > 0.) {
+          rotate(&R[k * n + k], &R[(k + 1) * n + k], q - k, a / h, b / h);
+          rotate(&J[k * n], &J[(k + 1) * n], n, a / h, b / h);
+        }
+      }
+    }
+  }
+}
+} // namespace
+#endif // DOXYGEN_SHOULD_SKIP_THIS
+
 /*!
   Changes a canonical quadratic cost \f$\min \frac{1}{2}\mathbf{x}^T\mathbf{H}\mathbf{x} + \mathbf{c}^T\mathbf{x}\f$
   to the formulation used by this class \f$ \min ||\mathbf{Q}\mathbf{x} - \mathbf{r}||^2\f$.
@@ -102,10 +413,46 @@ void vpQuadProg::fromCanonicalCost(const vpMatrix &H, const vpColVector &c, vpMa
                       "vpQuadProg::fromCanonicalCost: H is not square or not the same dimension as c"));
   }
 
+  // H is often computed as J^T.J, that may not be exactly symmetric due to rounding errors that depend on the BLAS
+  // library. Remove this small asymmetry, a matrix that is really not symmetric is left unchanged and rejected by
+  // eigenValues()
+  vpMatrix Hs = H;
+  double max_value = 0., max_asymmetry = 0.;
+  for (unsigned int i = 0; i < n; ++i) {
+    for (unsigned int j = 0; j <= i; ++j) {
+      max_value = std::max(max_value, std::max(std::fabs(H[i][j]), std::fabs(H[j][i])));
+      max_asymmetry = std::max(max_asymmetry, std::fabs(H[i][j] - H[j][i]));
+    }
+  }
+  if (max_asymmetry <= 1e-12 * max_value) {
+    for (unsigned int i = 0; i < n; ++i) {
+      for (unsigned int j = 0; j < i; ++j) {
+        Hs[i][j] = Hs[j][i] = 0.5 * (H[i][j] + H[j][i]);
+      }
+    }
+  }
+
+  // if all the eigenvalues of H are above tol, a Cholesky decomposition is enough and faster
+  vpMatrix L;
+  if (cholesky(Hs, tol, L) && cholesky(Hs, 0., L)) {
+    // H = L.L^T -> Q = L^T and r = -L^-1.c
+    Q = L.t();
+    vpColVector y(n);
+    for (unsigned int i = 0; i < n; ++i) {
+      double s = -c[i];
+      for (unsigned int j = 0; j < i; ++j) {
+        s -= L[i][j] * y[j];
+      }
+      y[i] = s / L[i][i];
+    }
+    r = y;
+    return;
+  }
+
   vpColVector d(n);
   vpMatrix V(n, n);
   // Compute the eigenvalues and eigenvectors
-  H.eigenValues(d, V);
+  Hs.eigenValues(d, V);
   // find first non-nullptr eigen value
   unsigned int k = 0;
   for (unsigned int i = 0; i < n; ++i) {
@@ -423,6 +770,10 @@ bool vpQuadProg::solveQP(const vpMatrix &Q, const vpColVector &r, vpMatrix A, vp
   \param use_equality : if a previously saved equality constraint (setEqualityConstraint()) should be considered
   \param tol : tolerance to test the ranks
 
+  If \f$\mathbf{Q}\f$ has full column rank, the problem is solved with the dual active set method described in
+  \cite Goldfarb83, that does not need any warm start. Otherwise a primal active set method is used, that is slower and
+  benefits from a warm start from the previous active set.
+
   \return True if the solution was found, false if the problem is not feasible or if the maximum number of
   iterations is reached (degenerate problem).
 
@@ -488,7 +839,24 @@ bool vpQuadProg::solveQPi(const vpMatrix &Q, const vpColVector &r, const vpMatri
     return true;
   }
 
-  // go for solver
+  // go for the dual solver, that is the fastest one but needs a strictly convex cost
+  const vpDualStatus status = solveDual(Q, r, C, d, x, active, tol);
+  if (status == DUAL_SOLVED) {
+    // keep the sets consistent
+    inactive.clear();
+    for (unsigned int i = 0; i < p; ++i) {
+      if (!std::binary_search(active.begin(), active.end(), i)) {
+        inactive.push_back(i);
+      }
+    }
+    return true;
+  }
+  else if (status == DUAL_INFEASIBLE) {
+    std::cout << "vpQuadProg::solveQPi: inequality constraints not feasible" << std::endl;
+    return false;
+  }
+
+  // otherwise go for the primal solver
   // build feasible point
   vpMatrix A;
   vpColVector b;
@@ -679,8 +1047,13 @@ bool vpQuadProg::solveQPi(const vpMatrix &Q, const vpColVector &r, const vpMatri
         inactive.erase(inactive.begin() + ineqInd);
         update_Ap = true;
       }
-      else
+      else {
         update_Ap = false;
+        // the full step was done: the last activated constraint is not the one that just stopped us anymore, it has
+        // to be considered again when looking for useless constraints, otherwise a sub-optimal solution may be
+        // returned
+        last_active = C.getRows();
+      }
       // update x for next iteration
       x += alpha * u;
       g -= alpha * Q * u;
