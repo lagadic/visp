@@ -173,8 +173,8 @@ vpDualStatus solveDual(const vpMatrix &Q, const vpColVector &r, const vpMatrix &
       norm_J += Jc[i] * Jc[i];
     }
   }
-  // norm_W * norm_J is an upper bound of the squared condition number of Q. Above this limit solveBySVD(), that is used by
-  // the primal method, may consider that Q is rank deficient
+  // norm_W * norm_J is an upper bound of the squared condition number of Q. Above this limit solveBySVD(), that is
+  // used by the primal method, may consider that Q is rank deficient
   const double max_cond = 1e6;
   if (!(norm_W * norm_J < max_cond * max_cond)) {
     return DUAL_NOT_APPLICABLE;
@@ -413,9 +413,28 @@ void vpQuadProg::fromCanonicalCost(const vpMatrix &H, const vpColVector &c, vpMa
                       "vpQuadProg::fromCanonicalCost: H is not square or not the same dimension as c"));
   }
 
+  // H is often computed as J^T.J, that may not be exactly symmetric due to rounding errors that depend on the BLAS
+  // library. Remove this small asymmetry, a matrix that is really not symmetric is left unchanged and rejected by
+  // eigenValues()
+  vpMatrix Hs = H;
+  double max_value = 0., max_asymmetry = 0.;
+  for (unsigned int i = 0; i < n; ++i) {
+    for (unsigned int j = 0; j <= i; ++j) {
+      max_value = std::max(max_value, std::max(std::fabs(H[i][j]), std::fabs(H[j][i])));
+      max_asymmetry = std::max(max_asymmetry, std::fabs(H[i][j] - H[j][i]));
+    }
+  }
+  if (max_asymmetry <= 1e-12 * max_value) {
+    for (unsigned int i = 0; i < n; ++i) {
+      for (unsigned int j = 0; j < i; ++j) {
+        Hs[i][j] = Hs[j][i] = 0.5 * (H[i][j] + H[j][i]);
+      }
+    }
+  }
+
   // if all the eigenvalues of H are above tol, a Cholesky decomposition is enough and faster
   vpMatrix L;
-  if (cholesky(H, tol, L) && cholesky(H, 0., L)) {
+  if (cholesky(Hs, tol, L) && cholesky(Hs, 0., L)) {
     // H = L.L^T -> Q = L^T and r = -L^-1.c
     Q = L.t();
     vpColVector y(n);
@@ -433,7 +452,7 @@ void vpQuadProg::fromCanonicalCost(const vpMatrix &H, const vpColVector &c, vpMa
   vpColVector d(n);
   vpMatrix V(n, n);
   // Compute the eigenvalues and eigenvectors
-  H.eigenValues(d, V);
+  Hs.eigenValues(d, V);
   // find first non-nullptr eigen value
   unsigned int k = 0;
   for (unsigned int i = 0; i < n; ++i) {
@@ -1030,8 +1049,9 @@ bool vpQuadProg::solveQPi(const vpMatrix &Q, const vpColVector &r, const vpMatri
       }
       else {
         update_Ap = false;
-        // the full step was done: the last activated constraint is not the one that just stopped us anymore, it has to be
-        // considered again when looking for useless constraints, otherwise a sub-optimal solution may be returned
+        // the full step was done: the last activated constraint is not the one that just stopped us anymore, it has
+        // to be considered again when looking for useless constraints, otherwise a sub-optimal solution may be
+        // returned
         last_active = C.getRows();
       }
       // update x for next iteration

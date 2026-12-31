@@ -330,6 +330,29 @@ TEST_CASE("Conversion from the canonical cost", "[quadprog]")
     CHECK((Q.t() * r + problem.g).infinityNorm() < 1e-9);
   }
 
+  // Rounding errors in H = J^T.J: not exactly symmetric, should be accepted
+  for (unsigned int n = 2; n < 10; ++n) {
+    vpKnownQP problem(rng, n, 2 * n, n / 2);
+    for (unsigned int i = 0; i < n; ++i) {
+      for (unsigned int j = 0; j < i; ++j) {
+        problem.H[i][j] += 1e-14;
+      }
+    }
+    vpQuadProg qp;
+    vpColVector x;
+    bool success = false;
+    REQUIRE_NOTHROW(success = problem.solve(qp, x));
+    CHECK(success);
+    CHECK(maxAbs(x - problem.x_opt) < solution_tol);
+  }
+
+  // Really not symmetric
+  vpMatrix H_not_sym(2, 2, 0.), Q_not_sym;
+  H_not_sym[0][0] = H_not_sym[1][1] = 1.;
+  H_not_sym[0][1] = 0.1;
+  vpColVector r_not_sym;
+  CHECK_THROWS_AS(vpQuadProg::fromCanonicalCost(H_not_sym, vpColVector(2, 1.), Q_not_sym, r_not_sym), vpException);
+
   // Not positive
   vpMatrix H(2, 2, 0.), Q;
   H[0][0] = 1.;
